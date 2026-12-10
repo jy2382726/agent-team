@@ -68,21 +68,21 @@ R4 超出当前授权或非目标的范围（新依赖、新数据源、扩大�
 
 ```yaml
 project:
-  name: agent-team  # 2026-12-10 库主选定；其余字段开工时填写
-  users_and_core_task: UNKNOWN  # 禁止编造，开工时填写
-  goals_and_acceptance: UNKNOWN  # 禁止编造，开工时填写
-  non_goals: UNKNOWN  # 禁止编造，开工时填写
+  name: agent-team  # 2026-12-10 库主选定
+  users_and_core_task: 库主单人自用。核心任务＝在 ZCode 上组建开发 agent 团队：先按交接约定定义成员角色职责，拿真实项目跑稳，之后再在其上构建 super agent（库主 2026-12-10 路线裁定，记于 00-项目入口.md 立项背景）。未定＝团队具体承接哪类开发任务（头脑风暴目的层待解）
+  goals_and_acceptance: 目标方向＝成员角色职责经若干真实项目跑稳，为日后 super agent 提供地基（出处同上）；可反驳的验收标准 UNKNOWN（待成功标准层定）
+  non_goals: 本阶段不做 super agent 架构（自动会话管理与任务轮转路由——后置而非放弃）；方法库 vibe-methods 内不做团队（库主 2026-12-10 裁定另立项目）
 engineering:
-  stack_and_versions: UNKNOWN  # 禁止编造，开工时填写
-  contracts_and_invariants: UNKNOWN  # 禁止编造，开工时填写
-  real_dependencies_and_allowed_stubs: UNKNOWN  # 禁止编造，开工时填写
+  stack_and_versions: 宿主＝ZCode（读数见 任务卡/2026-12-10-立项调研-业界产品与论文.md 第四节：仓库源同步 v4.2.0／2026-12-07、CLI 0.18.4）；流程引擎＝superpowers 7.0.2（项目级，聚合哈希与 兼容性契约.md 基线行一致）；记忆＝OpenViking；模型＝本机配置 7 个全部智谱 GLM 系（GLM-5.4／5.3／5.3-Flash，2026-12-10 ListModels 实测；跨厂商异源审查当前无模型可用）。角色的载体形式（技能／插件／.zcode/agents 定义／会话模板）未定
+  contracts_and_invariants: UNKNOWN  # 成员交接约定（接什么／交什么／按什么算做完／能写哪些文件）是本项目主要设计产出，尚未定义
+  real_dependencies_and_allowed_stubs: 真实依赖＝ZCode 平台（子代理、会话族工具、技能、钩子、插件）与模型服务；替身边界 UNKNOWN（待协作机制层定）
 quality:
-  input_sizes_and_growth: UNKNOWN  # 禁止编造，开工时填写
-  data_sensitivity_and_permission_boundaries: UNKNOWN  # 禁止编造，开工时填写
-  autonomous_cost_limits: UNKNOWN  # 禁止编造，开工时填写
+  input_sizes_and_growth: UNKNOWN  # 取决于角色数与所跑真实项目，待任务层定
+  data_sensitivity_and_permission_boundaries: UNKNOWN  # 本仓库现阶段仅方法论文本；团队承接真实项目后的写入与凭据边界待定
+  autonomous_cost_limits: UNKNOWN  # 多会话／子代理会放大 token 消耗（Anthropic 实测多代理约为聊天 15 倍，见立项调研卡第三节 A1），上限待定
 delivery:
-  allowed_write_scope: UNKNOWN  # 禁止编造，开工时填写
-  prohibited_and_approval_boundaries: UNKNOWN  # 禁止编造，开工时填写
+  allowed_write_scope: 本仓库 E:\AIProject\agent-team（见 任务卡/2026-12-10-实例化.md）；团队日后承接的真实项目仓库范围未定
+  prohibited_and_approval_boundaries: 宪法 R4（新依赖／新数据源／扩大写入／花钱的调用先报告确认）；方法库 vibe-methods 不在本项目写入范围（通用教训按问题登记卡→LEDGER→PROMOTION 回流，见 流程契约.md 八节）；其余未定
 ```
 
 ## 流程偏好声明（superpowers 流程引擎适配）

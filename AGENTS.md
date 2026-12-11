@@ -69,7 +69,7 @@ R4 超出当前授权或非目标的范围（新依赖、新数据源、扩大�
 ```yaml
 project:
   name: agent-team  # 2026-12-10 库主选定
-  users_and_core_task: 库主单人自用。核心任务＝在 ZCode 上组建开发 agent 团队：先按交接约定定义成员角色职责，拿真实项目跑稳，之后再在其上构建 super agent（库主 2026-12-10 路线裁定，记于 00-项目入口.md 立项背景）。未定＝团队具体承接哪类开发任务（头脑风暴目的层待解）
+  users_and_core_task: 库主单人自用。核心任务（库主 2026-12-11 原话，全文见 决策卡.md whole task）＝一套负责日常开发任务的 agent 团队：库主提需求与任务方向，团队完成开发任务；被开发项目经方法库 vibe-methods 的 SP 范式或 BMAD 范式接入。路线（库主 2026-12-10 裁定，记于 00-项目入口.md 立项背景）＝先按交接约定定义成员角色职责、拿真实项目跑稳，之后再在其上构建 super agent
   goals_and_acceptance: 目标方向＝成员角色职责经若干真实项目跑稳，为日后 super agent 提供地基（出处同上）；可反驳的验收标准 UNKNOWN（待成功标准层定）
   non_goals: 本阶段不做 super agent 架构（自动会话管理与任务轮转路由——后置而非放弃）；方法库 vibe-methods 内不做团队（库主 2026-12-10 裁定另立项目）
 engineering:

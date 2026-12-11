@@ -70,19 +70,19 @@ R4 超出当前授权或非目标的范围（新依赖、新数据源、扩大�
 project:
   name: agent-team  # 2026-12-10 库主选定
   users_and_core_task: 库主单人自用。核心任务（库主 2026-12-11 原话，全文见 决策卡.md whole task）＝一套负责日常开发任务的 agent 团队：库主提需求与任务方向，团队完成开发任务；被开发项目经方法库 vibe-methods 的 SP 范式或 BMAD 范式接入。路线（库主 2026-12-10 裁定，记于 00-项目入口.md 立项背景）＝先按交接约定定义成员角色职责、拿真实项目跑稳，之后再在其上构建 super agent
-  goals_and_acceptance: 目标方向＝成员角色职责经若干真实项目跑稳，为日后 super agent 提供地基（出处同上）；可反驳的验收标准 UNKNOWN（待成功标准层定）
+  goals_and_acceptance: 目标方向＝成员角色职责经若干真实项目跑稳，为日后 super agent 提供地基（出处同上）；可反驳的验收标准＝设计稿「跑通证据计划」五条走通判据与「目标与非目标」所列禁止场景零发生（superpowers/design/2026-12-11-最小团队配置-BMAD先行-设计稿.md，库主 2026-12-11 批准；最迟核对点＝web-strike 首张票收尾）
   non_goals: 本阶段不做 super agent 架构（自动会话管理与任务轮转路由——后置而非放弃）；方法库 vibe-methods 内不做团队（库主 2026-12-10 裁定另立项目）
 engineering:
-  stack_and_versions: 宿主＝ZCode（读数见 任务卡/2026-12-10-立项调研-业界产品与论文.md 第四节：仓库源同步 v4.2.0／2026-12-07、CLI 0.18.4）；流程引擎＝superpowers 7.0.2（项目级，聚合哈希与 兼容性契约.md 基线行一致）；记忆＝OpenViking；模型＝本机配置 7 个全部智谱 GLM 系（GLM-5.4／5.3／5.3-Flash，2026-12-10 ListModels 实测；跨厂商异源审查当前无模型可用）。角色的载体形式（技能／插件／.zcode/agents 定义／会话模板）未定
-  contracts_and_invariants: UNKNOWN  # 成员交接约定（接什么／交什么／按什么算做完／能写哪些文件）是本项目主要设计产出，尚未定义
-  real_dependencies_and_allowed_stubs: 真实依赖＝ZCode 平台（子代理、会话族工具、技能、钩子、插件）与模型服务；替身边界 UNKNOWN（待协作机制层定）
+  stack_and_versions: 宿主＝ZCode（读数见 任务卡/2026-12-10-立项调研-业界产品与论文.md 第四节：仓库源同步 v4.2.0／2026-12-07、CLI 0.18.4）；流程引擎＝superpowers 7.0.2（项目级，聚合哈希与 兼容性契约.md 基线行一致）；记忆＝OpenViking；模型＝本机配置 7 个全部智谱 GLM 系（GLM-5.4／5.3／5.3-Flash，2026-12-10 ListModels 实测；跨厂商异源审查当前无模型可用）。角色载体＝目标项目根 团队/席位约定/*.md（纯文本，源头在本仓库 团队配置/），由库主手开的同项目席位会话承载；调度会话与席位会话间派活走会话族工具 ListSessions／SendToSession／WaitSessions／ReadSession（决策卡已决事项 4、6）
+  contracts_and_invariants: 成员交接约定＝席位约定八节结构（身份与职责／调用的技能／输入／输出／完成判据／写入范围／禁区／交回格式）＋通用条款六条；任务单、交回、派活记录三格式；所有权表（每对象唯一写入者）与派活记录不变量（只追加、每次派活恰一行、票级进度权威只有 plan status、席位会话 ID 只记名册、目标项目 团队/ 是快照）——均见设计稿「协作机制」「状态机与所有权」「持久化不变量」三节
+  real_dependencies_and_allowed_stubs: 真实依赖＝ZCode 平台（子代理、会话族工具、技能、钩子、插件）、模型服务、被开发项目所用范式的技能（web-strike＝BMad v7.2.1 共 31 件，脚本运行时 uv＋Python ≥3.11）；替身＝无（团队配置为纯文本约定，不需要替身）；席位会话不可用时不设自动降级（决策卡待证假设 4）
 quality:
-  input_sizes_and_growth: UNKNOWN  # 取决于角色数与所跑真实项目，待任务层定
-  data_sensitivity_and_permission_boundaries: UNKNOWN  # 本仓库现阶段仅方法论文本；团队承接真实项目后的写入与凭据边界待定
-  autonomous_cost_limits: UNKNOWN  # 多会话／子代理会放大 token 消耗（Anthropic 实测多代理约为聊天 15 倍，见立项调研卡第三节 A1），上限待定
+  input_sizes_and_growth: 团队配置约 12 份 Markdown；目标项目内每次派活增任务单一份、交回一份、派活记录一行，随票数线性增长；数值待首战后校准
+  data_sensitivity_and_permission_boundaries: 本仓库与团队文件（约定、任务单、交回、派活记录、名册）不含凭据；席位会话的权限模式与模型由库主逐席位设定，调度席不能授权、会话列表也不返回模式（2026-12-11 实测）；被开发项目的写入与凭据边界由该项目参数卡定
+  autonomous_cost_limits: 上限数值未定。已知成本形态＝每个席位是一个完整会话、BMad 技能内部另派子代理（Anthropic 实测多代理约为聊天 15 倍，见立项调研卡第三节 A1）；现行控制手段＝第一阶段不并行写、席位会话由库主手开、不采用宿主动态工作流（库主历史单次 16–28M token）；首战起由调度席在 epic 收口时汇总每票人工门次数与等待时长（设计稿演化度量）
 delivery:
   allowed_write_scope: 本仓库 E:\AIProject\agent-team（见 任务卡/2026-12-10-实例化.md）；首个真实项目 E:\AIProject\web-strike（库主 2026-12-11 放行建项目，授权范围＝建项目这一次动作，见 任务卡/2026-12-11-web-strike实例化.md；其后写入须另行授权）；团队日后承接的其余项目范围未定
-  prohibited_and_approval_boundaries: 宪法 R4（新依赖／新数据源／扩大写入／花钱的调用先报告确认）；方法库 vibe-methods 不在本项目写入范围（通用教训按问题登记卡→LEDGER→PROMOTION 回流，见 流程契约.md 八节）；其余未定
+  prohibited_and_approval_boundaries: 宪法 R4（新依赖／新数据源／扩大写入／花钱的调用先报告确认）；方法库 vibe-methods 不在本项目写入范围（通用教训按问题登记卡→LEDGER→PROMOTION 回流，见 流程契约.md 八节）；席位会话由库主开并设权限模式，调度席只在名册范围内发任务（决策卡已决事项 4）；BMad 技能源码不改、只经官方扩展点定制，第一阶段不调用 bmad-code-review／bmad-review／bmad-walkthrough／bmad-party-mode（决策卡已决事项 9）；其余未定
 ```
 
 ## 流程偏好声明（superpowers 流程引擎适配）

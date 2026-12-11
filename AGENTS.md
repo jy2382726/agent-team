@@ -81,7 +81,7 @@ quality:
   data_sensitivity_and_permission_boundaries: UNKNOWN  # 本仓库现阶段仅方法论文本；团队承接真实项目后的写入与凭据边界待定
   autonomous_cost_limits: UNKNOWN  # 多会话／子代理会放大 token 消耗（Anthropic 实测多代理约为聊天 15 倍，见立项调研卡第三节 A1），上限待定
 delivery:
-  allowed_write_scope: 本仓库 E:\AIProject\agent-team（见 任务卡/2026-12-10-实例化.md）；团队日后承接的真实项目仓库范围未定
+  allowed_write_scope: 本仓库 E:\AIProject\agent-team（见 任务卡/2026-12-10-实例化.md）；首个真实项目 E:\AIProject\web-strike（库主 2026-12-11 放行建项目，授权范围＝建项目这一次动作，见 任务卡/2026-12-11-web-strike实例化.md；其后写入须另行授权）；团队日后承接的其余项目范围未定
   prohibited_and_approval_boundaries: 宪法 R4（新依赖／新数据源／扩大写入／花钱的调用先报告确认）；方法库 vibe-methods 不在本项目写入范围（通用教训按问题登记卡→LEDGER→PROMOTION 回流，见 流程契约.md 八节）；其余未定
 ```
 

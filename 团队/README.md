@@ -6,7 +6,7 @@
 
 | 源（本仓库 `团队/`） | 装到哪 |
 |---|---|
-| `调度约定.md` 的「身份与铁律（装进 SOUL.md）」节 | 调度 bot 家目录 `SOUL.md`（**整文件替换**为该节正文——新 bot 的 SOUL.md 只有 Orca 种子模板：一行标题＋一句占位语，无保留价值，追问卡读数 2；Orca 对 SOUL.md 不强制重写，改了就照改的用） |
+| `调度约定.md` 的「身份与铁律（装进 SOUL.md）」节 | 调度 bot 家目录 `SOUL.md`（**整文件替换**为该节正文——新 bot 的 SOUL.md 只有 Orca 种子模板：一行标题＋一句占位语，无保留价值，追问卡读数 2；Orca 对 SOUL.md 不强制重写，改了就照改的用。节内开头那行 `>` 引用是给装的人看的分装说明，**不装进 SOUL.md**） |
 | `调度约定.md` 的「运行规则（装进 skills/agent-team-dispatch/SKILL.md）」节 | 调度 bot 家目录 `skills/agent-team-dispatch/SKILL.md`（文件头四行在前，该节正文在后） |
 | `工人通用条款.md`、`禁止清单.md`、`派活说明格式.md`、`角色任务书/` 整目录 | 调度 bot 家目录 `skills/agent-team-dispatch/references/` 下 |
 | `接入材料/settings.permissions.json` | 目标项目 `.claude/settings.json` 的 `permissions` 键（两数组并入，不覆盖项目已有键） |

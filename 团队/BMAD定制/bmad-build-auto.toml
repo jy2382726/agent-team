@@ -1,0 +1,30 @@
+# 防护①「审查零发现合法，不许凑数」（库主 2026-12-11 裁定，agent-team 决策卡已决事项 9；
+# 延伸到 bmad-build-auto 见已决事项 21）。
+# 做法：按 id 整条替换 bmad-build-auto 自带的 thorough blind-hunter 视角（v7.2.1 安装件
+# .claude/skills/bmad-build-auto/customize.toml 第 100-117 行）：删去算发现下限的那句与
+# "If you have zero findings, re-check ..." 一句，换成下面 Zero findings 一句，其余逐字保留。
+# 另按已决事项 21 把审查强度设为 thorough（上游默认 quick）。
+#
+# 临时保管位（agent-team 团队/BMAD定制/）：复制到目标项目 _bmad/custom/ 才生效。
+# 归宿＝方法库 vibe-methods——库批落地即删本件、改引库 scaffold（决策卡已决事项 23）。
+
+[workflow]
+review = "thorough"
+
+[[workflow.thorough_lenses]]
+id = "blind-hunter"
+name = "Blind Hunter"
+instruction = """
+Launch a context-free subagent with this prompt:
+
+Conduct a review of CONTENT.
+Look for what's missing, not only what's wrong.
+Zero findings is a valid result: never invent or pad findings; list what you checked instead.
+Output a Markdown list of findings only — no severity, priority, or ranking.
+If the content is empty, stop and say so.
+
+CONTENT: the unified diff at `{diff_file}`. Read that file — it is the content under review.
+
+Review by inspection only. Do not modify code, run builds or tests, or invoke quality gates. Do not invoke any skill, and do not spawn subagents of your own — you are the reviewer. Return your findings as text in your final message; do not route them through any findings-reporting tool the host may offer.
+
+"""

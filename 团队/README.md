@@ -10,6 +10,7 @@
 | `调度约定.md` 的「运行规则（装进 skills/agent-team-dispatch/SKILL.md）」节 | 调度 bot 家目录 `skills/agent-team-dispatch/SKILL.md`（文件头四行在前，该节正文在后） |
 | `工人通用条款.md`、`禁止清单.md`、`派活说明格式.md`、`角色任务书/` 整目录 | 调度 bot 家目录 `skills/agent-team-dispatch/references/` 下 |
 | `接入材料/settings.permissions.json` | 目标项目 `.claude/settings.json` 的 `permissions` 键（两数组并入，不覆盖项目已有键） |
+| `接入材料/settings.dispatch.json` | 调度 bot 家目录 `.claude/settings.json`（调度自己的免提示规则：编排命令与只读 git 放行、推送与装卸依赖拒绝——2026-12-19 定档检查实证被 Orca 读到，调度命令提示 8→2） |
 | `BMAD定制/*.toml` 三件 | 目标项目 `_bmad/custom/`（临时保管位：库批落地即删、改引库 scaffold，范本文件头已注明） |
 
 技能文件 `SKILL.md` 的文件头四行（装时置于运行规则正文之前）：

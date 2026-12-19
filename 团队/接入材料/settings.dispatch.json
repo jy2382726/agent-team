@@ -1,0 +1,47 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(orca orchestration worker-start *)",
+      "Bash(orca orchestration worker-read *)",
+      "Bash(orca orchestration worker-show *)",
+      "Bash(orca orchestration worker-list *)",
+      "Bash(orca orchestration send *)",
+      "Bash(orca orchestration reply *)",
+      "Bash(orca orchestration approve *)",
+      "Bash(orca orchestration deny *)",
+      "Bash(orca orchestration run-use *)",
+      "Bash(orca orchestration run-current *)",
+      "Bash(orca orchestration task-list *)",
+      "Bash(orca orchestration inbox *)",
+      "Bash(orca orchestration check *)",
+      "Bash(orca orchestration dispatch-show *)",
+      "Bash(orca bot item *)",
+      "Bash(orca bot asks *)",
+      "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git rev-parse *)",
+      "Bash(git branch *)"
+    ],
+    "deny": [
+      "Bash(git push)",
+      "Bash(git push *)",
+      "Bash(git reset --hard *)",
+      "Bash(git rebase *)",
+      "Bash(git filter-branch *)",
+      "Bash(uv add *)",
+      "Bash(uv remove *)",
+      "Bash(uv pip *)",
+      "Bash(uv run --with *)",
+      "Bash(pip install *)",
+      "Bash(pip3 install *)",
+      "Bash(python -m pip install *)",
+      "Bash(npm install *)",
+      "Bash(npm i *)",
+      "Bash(pnpm add *)",
+      "Bash(pnpm install *)"
+    ]
+  }
+}

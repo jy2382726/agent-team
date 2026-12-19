@@ -13,7 +13,9 @@
       "Bash(git switch *)",
       "Bash(uv sync)",
       "Bash(uv run *)",
-      "Bash(orca orchestration send *)"
+      "Bash(orca orchestration send *)",
+      "Bash(curl http://127.0.0.1:*)",
+      "Bash(curl http://localhost:*)"
     ],
     "deny": [
       "Bash(git push)",

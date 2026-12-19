@@ -1,0 +1,28 @@
+# 团队文件装法表
+
+约定与任务书的唯一源头＝本仓库 `团队/`；任何派活说明、目标项目、bot 家目录里的副本都是派生。接入与重装照本表。
+
+## 文件 → 装到哪
+
+| 源（本仓库 `团队/`） | 装到哪 |
+|---|---|
+| `调度约定.md` 的「身份与铁律（装进 SOUL.md）」节 | 调度 bot 家目录 `SOUL.md`（装该节正文） |
+| `调度约定.md` 的「运行规则（装进 skills/agent-team-dispatch/SKILL.md）」节 | 调度 bot 家目录 `skills/agent-team-dispatch/SKILL.md`（文件头四行在前，该节正文在后） |
+| `工人通用条款.md`、`禁止清单.md`、`派活说明格式.md`、`角色任务书/` 整目录 | 调度 bot 家目录 `skills/agent-team-dispatch/references/` 下 |
+| `接入材料/settings.permissions.json` | 目标项目 `.claude/settings.json` 的 `permissions` 键（两数组并入，不覆盖项目已有键） |
+| `BMAD定制/*.toml` 三件 | 目标项目 `_bmad/custom/`（临时保管位：库批落地即删、改引库 scaffold，范本文件头已注明） |
+
+技能文件 `SKILL.md` 的文件头四行（装时置于运行规则正文之前）：
+
+```
+---
+name: agent-team-dispatch
+description: <一行，说明派活、对账、处理停点时必读>
+---
+```
+
+## 改了源头之后怎么重装
+
+1. 在本仓库改 `团队/` 的源文件并提交。
+2. 按上表把改动重新装到对应位置（bot 家目录的 SOUL.md／SKILL.md／references/；目标项目的 `.claude/settings.json`；`_bmad/custom/`）。
+3. 库主在调度聊天说「自检」，核对装后的关键项与源头一致。

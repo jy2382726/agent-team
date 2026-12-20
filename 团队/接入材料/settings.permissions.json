@@ -15,7 +15,8 @@
       "Bash(uv run *)",
       "Bash(orca orchestration send *)",
       "Bash(curl http://127.0.0.1:*)",
-      "Bash(curl http://localhost:*)"
+      "Bash(curl http://localhost:*)",
+      "Read(C:/Users/jy238/AppData/Local/Temp/**)"
     ],
     "deny": [
       "Bash(git push)",

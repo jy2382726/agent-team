@@ -5,6 +5,7 @@
       "Bash(orca orchestration worker-read *)",
       "Bash(orca orchestration worker-show *)",
       "Bash(orca orchestration worker-list *)",
+      "Bash(orca orchestration worker-release *)",
       "Bash(orca orchestration send *)",
       "Bash(orca orchestration reply *)",
       "Bash(orca orchestration approve *)",

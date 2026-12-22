@@ -11,7 +11,8 @@
 | `工人通用条款.md`、`禁止清单.md`、`派活说明格式.md`、`角色任务书/` 整目录 | 调度 bot 家目录 `skills/agent-team-dispatch/references/` 下 |
 | `接入材料/settings.permissions.json` | 目标项目 `.claude/settings.json` 的 `permissions` 键（两数组并入，不覆盖项目已有键） |
 | `接入材料/settings.dispatch.json` | 调度 bot 家目录 `.claude/settings.json`（调度自己的免提示规则：编排命令与只读 git 放行、推送与装卸依赖拒绝——2026-12-19 定档检查实证被 Orca 读到，调度命令提示 8→2） |
-| `BMAD定制/*.toml` 三件 | 目标项目 `_bmad/custom/`（临时保管位：库批落地即删、改引库 scaffold，范本文件头已注明） |
+
+BMAD 防护定制三件（零发现覆盖等）已于 2026-12-20 随库批入库（vibe-methods v1.38.0），实例化时自动落入目标项目 `_bmad/custom/`，本仓库不再保管源文件；接入时按「调度自检」第 2 项核对三件在位。
 
 技能文件 `SKILL.md` 的文件头四行（装时置于运行规则正文之前）：
 
@@ -25,5 +26,5 @@ description: <一行，说明派活、对账、处理停点时必读>
 ## 改了源头之后怎么重装
 
 1. 在本仓库改 `团队/` 的源文件并提交。
-2. 按上表把改动重新装到对应位置（bot 家目录的 SOUL.md／SKILL.md／references/；目标项目的 `.claude/settings.json`；`_bmad/custom/`）。
+2. 按上表把改动重新装到对应位置（bot 家目录的 SOUL.md／SKILL.md／references/；目标项目的 `.claude/settings.json`）。
 3. 库主在调度聊天说「自检」，核对装后的关键项与源头一致。

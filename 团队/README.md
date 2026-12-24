@@ -7,7 +7,8 @@
 | 源（本仓库 `团队/`） | 装到哪 |
 |---|---|
 | `调度约定.md` 的「身份与铁律（装进 SOUL.md）」节 | 调度 bot 家目录 `SOUL.md`（**整文件替换**为该节正文——新 bot 首轮之后 SOUL.md 是它自写的角色说明，内容不定、可能含与调度职责相抵的句子（2026-12-21 实测），无保留价值；Orca 对 SOUL.md 不强制重写，改了就照改的用。节内开头那行 `>` 引用是给装的人看的分装说明，**不装进 SOUL.md**） |
-| `调度约定.md` 的「运行规则（装进 skills/agent-team-dispatch/SKILL.md）」节 | 调度 bot 家目录 `skills/agent-team-dispatch/SKILL.md`（文件头四行在前，该节正文在后） |
+| `调度约定.md` 的「运行规则（装进 skills/agent-team-dispatch/SKILL.md）」节 | 调度 bot 家目录 `skills/agent-team-dispatch/SKILL.md`（文件头四行在前，该节正文在后——核心约定、自检、家目录里谁放什么三节） |
+| `调度约定.md` 的「BMAD 项目增补」「SP 项目增补」两节 | 调度 bot 家目录 `skills/agent-team-dispatch/references/范式增补-BMAD.md`、`范式增补-SP.md`（各为该节正文；调度按项目范式只读对应那一份。2026-12-24 减法：此前两节都装在 SKILL.md 里，SP 项目也要读 BMAD 增补十条） |
 | `工人通用条款.md`、`禁止清单.md`、`派活说明格式.md`、`角色任务书/` 整目录 | 调度 bot 家目录 `skills/agent-team-dispatch/references/` 下 |
 | `接入材料/settings.permissions.json` | 目标项目 `.claude/settings.json` 的 `permissions` 键（两数组并入，不覆盖项目已有键） |
 | `接入材料/settings.dispatch.json` | 调度 bot 家目录 `.claude/settings.json`（调度自己的免提示规则。**放行**：编排命令；git（`git status`／`diff`／`log`／`show`／`rev-parse`，以及 `git -C <路径>` 的 status／rev-parse／log／diff／merge-base／ls-files，带参数与不带参数两种写法）；Orca 只读查询四条；`date +…`、`sha256sum`、`cut`；读 Orca 工作树；读与写系统临时目录里 `orca-` 开头的抄件（给工人递文件用）。**先问**：git 的写动作（commit、merge、push、checkout、reset 等）与配置执行入口（`-c`、`--config-env`、`--exec-path`、`ext::`），以及借只读子命令写文件的 `--output`。**拒绝**：推送与装卸依赖。——2026-12-19 定档检查实证被 Orca 读到，调度命令提示 8→2；2026-12-24 按首个真实需求实测补齐）。**另按项目加一行**读目标项目的规则，写法见 `接入步骤.md` 第 5 步；这张清单的边界见 `接入步骤.md`「调度免提示规则的边界」 |

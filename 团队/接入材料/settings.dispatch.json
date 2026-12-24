@@ -24,7 +24,26 @@
       "Bash(git log *)",
       "Bash(git show *)",
       "Bash(git rev-parse *)",
-      "Bash(git branch *)"
+      "Bash(git branch *)",
+      "Bash(git -C * status*)",
+      "Bash(git -C * rev-parse*)",
+      "Bash(git -C * log *)",
+      "Bash(git -C * diff *)",
+      "Bash(git -C * merge-base *)",
+      "Bash(git -C * ls-files *)",
+      "Bash(orca worktree ps*)",
+      "Bash(orca bot work *)",
+      "Bash(orca automations list*)",
+      "Bash(orca bot chats *)",
+      "Bash(date*)",
+      "Bash(sha256sum *)",
+      "Bash(cut *)",
+      "Read(~/orca/workspaces/**)",
+      "Read(~/AppData/Local/Temp/orca-*)",
+      "Edit(~/AppData/Local/Temp/orca-*)"
+    ],
+    "ask": [
+      "Bash(git * -c *)"
     ],
     "deny": [
       "Bash(git push)",

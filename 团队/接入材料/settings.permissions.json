@@ -38,7 +38,8 @@
       "Bash(pnpm install *)",
       "Read(./.env)",
       "Read(./.env.local)",
-      "Read(./secrets/**)"
+      "Read(./secrets/**)",
+      "Edit(./.claude/**)"
     ]
   }
 }

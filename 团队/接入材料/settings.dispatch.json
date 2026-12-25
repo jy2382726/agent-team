@@ -74,7 +74,9 @@
       "Bash(git * revert*)",
       "Bash(git * clean*)",
       "Bash(git * config*)",
-      "Bash(git * worktree *)"
+      "Bash(git * worktree *)",
+      "Bash(git branch*)",
+      "Bash(git * branch*)"
     ],
     "deny": [
       "Bash(git push)",
@@ -92,7 +94,9 @@
       "Bash(npm install *)",
       "Bash(npm i *)",
       "Bash(pnpm add *)",
-      "Bash(pnpm install *)"
+      "Bash(pnpm install *)",
+      "Edit(~/orca/workspaces/**)",
+      "Edit(./.claude/**)"
     ]
   }
 }

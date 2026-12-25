@@ -96,7 +96,8 @@
       "Bash(pnpm add *)",
       "Bash(pnpm install *)",
       "Edit(~/orca/workspaces/**)",
-      "Edit(./.claude/**)"
+      "Edit(./.claude/**)",
+      "Bash(git * push*)"
     ]
   }
 }

@@ -97,7 +97,9 @@
       "Bash(pnpm install *)",
       "Edit(~/orca/workspaces/**)",
       "Edit(./.claude/**)",
-      "Bash(git * push*)"
+      "Bash(git * push*)",
+      "Edit(./SOUL.md)",
+      "Edit(./skills/agent-team-dispatch/**)"
     ]
   }
 }

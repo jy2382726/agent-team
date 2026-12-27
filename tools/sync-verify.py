@@ -97,12 +97,15 @@ yes(changed == sorted(EXPECT), "相对基点改动的文件恰为预期清单（
 yes(any("计划审核门（宪法总纲取舍二「底线不裁」所列审核门之一" in l for l in A), "块 3「计划审核门」括注＝v1.40.0 新写法（不再指向计划模板里已删的词）")
 yes(fx is not None and not any("见库 docs" in l for l in fx), "入口页脚不含「见库 docs」（v1.40.0 删「库」字）")
 fc = lines(rb(os.path.join(root, "流程契约.md")))
-yes(any(l.strip() == "版本：v1.39.0" for l in fc), "流程契约版本行＝v1.39.0")
+yes(any(l.strip() == "版本：v1.42.0" for l in fc), "流程契约版本行＝v1.42.0")
 jd = lines(rb(os.path.join(root, "docs", "40-变更与恢复", "交接卡说明.md")))
 yes(any("卡其余字段过期时" in l and "仍须读" in l for l in jd), "交接卡说明使用规则第二条含「过期时仍须读」句")
 # v1.41.0（起草核对射程收口批，2026-12-25）
 pt = lines(rb(os.path.join(root, "templates", "计划模板.md")))
 yes(any("新测试、新代码的期望值属起草预期（按设计稿与用例数推算），不为取值先写参照实现或预跑新测试" in l for l in pt), "计划模板含 v1.41.0 起草核对射程句")
+# v1.42.0（终审时点补句批，2026-12-27）
+yes(sum("时点＝最后一个实施任务之后、收尾固定步骤之前" in l for l in fc) == 2, "流程契约终审时点括注恰两处（座位表审查行＋两模式段）")
+yes(any("全分支终审时点＝最后一个实施任务之后、本收尾任务之前" in l for l in pt), "计划模板收尾任务节含 v1.42.0 终审时点说明行")
 
 print("SUMMARY pass=%d fail=%d" % (ok, len(bad)))
 sys.exit(1 if bad else 0)

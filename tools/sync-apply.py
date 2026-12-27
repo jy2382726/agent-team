@@ -1,5 +1,5 @@
-# 工作件：agent-team 同步方法库 v1.39.0（库 README「SP 流程模式升级」第 1、2、6 步＋docs 交接卡说明）——在隔离工作树里落盘
-# 用法：python -X utf8 -I sync-apply.py <工作树根> <库根>；只写工作树里的五个文件
+# 入库件（tools/）：agent-team 同步方法库 v1.39.0（库 README「SP 流程模式升级」第 1、2、6 步＋docs 交接卡说明）——在隔离工作树里落盘
+# 用法：python -X utf8 -I sync-apply.py <工作树根> <库根>；只写工作树里的五个文件。这是 v1.39.0 那一次的套用脚本，下次同步照它的做法另写、不直接重跑。
 import io
 import os
 import shutil

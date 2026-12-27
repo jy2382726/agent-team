@@ -18,9 +18,11 @@ bash tools/sp-suite.sh <仓库根绝对路径> <标签> [调度 bot 家目录]
 
 ```
 python -X utf8 -I tools/sp-bot-pack.py stage   <仓库根> <打包目录>
-python -X utf8 -I tools/sp-bot-pack.py install <仓库根> <家目录>
+python -X utf8 -I tools/sp-bot-pack.py install <打包目录> <家目录> [项目专属拒绝规则]
 python -X utf8 -I tools/sp-bot-pack.py verify  <仓库根> <家目录>
 ```
+
+`install` 的第一个参数是 `stage` 那一步产出的打包目录，不是仓库根。打包目录给 git 忽略路径（整套机检用的是 `<仓库根>/.superpowers/sdd/tools-out/suite-<标签>-stage/`）。
 
 装法的唯一出处是 `团队/README.md` 装法表；接入新项目的步骤见 `团队/接入步骤.md`。**每次装机都要库主当次授权。** 装机脚本的边界测试：`python -X utf8 -I tools/fullaccess-pack-tests.py <仓库根> <输出目录>`（输出目录给 git 忽略路径，别给 `tools/`）。
 
@@ -40,16 +42,16 @@ python -X utf8 -I tools/sp-bot-pack.py verify  <仓库根> <家目录>
 | `fullaccess-pack-tests.py` | 装机脚本的边界测试 | 见上 |
 | `readme-verify.py` | README 里写的件数、份数、条数与实际一致 | `<仓库根>` |
 
-**回看与同步用的小工具（6 件，只读）**
+**回看与同步用的小工具（6 件；哪件会写文件写在各行）**
 
 | 文件 | 干什么 | 参数 |
 |---|---|---|
-| `run2-retro.py` | 回看取证：从会话记录数出派工、代批、库主介入、各棒耗时 | `<输出文件> <起始时间> <调度会话记录> [工人会话记录…] [--ledger <台账>]` |
-| `cost-tally.py` | 按会话记录汇总 token 与响应数 | `<会话记录路径…>` |
-| `home-fp-check.py` | 核对调度家目录的受管文件与清单逐件相同 | `<清单> <家目录>` |
-| `sync-verify.py` | 同步方法库新版本前核对差异 | `<仓库根> <库根> <基点> [期望清单，逗号分隔]` |
-| `sync-apply.py` | 同步方法库新版本（套用） | `<工作树> <库根>` |
-| `retro-fix-quotes.py` | 查脚本里有没有会被 shell 吃掉的反引号 | `<目录>` |
+| `run2-retro.py` | 回看取证：从会话记录数出派工、代批、库主介入、各棒耗时（只读会话记录，写一个输出文件） | `<输出文件> <起始时间> <调度会话记录> [工人会话记录…] [--ledger <台账>]` |
+| `cost-tally.py` | 按会话记录汇总 token 与响应数（只读；传目录时汇总目录下全部 `.jsonl` 并逐份列一行） | `<会话记录.jsonl \| 项目目录> […]` |
+| `home-fp-check.py` | 核对调度家目录的受管文件与清单逐件相同（只读） | `<清单> <家目录>` |
+| `sync-verify.py` | 同步方法库新版本前核对差异（只读） | `<仓库根> <库根> <基点> [期望清单，逗号分隔]` |
+| `sync-apply.py` | v1.39.0 那次同步的套用脚本，**会写**工作树里的五个文件；下次同步照它的做法另写，不直接重跑 | `<工作树> <库根>` |
+| `retro-fix-quotes.py` | 一次性修复件（2026-12-22 修两份验证脚本里的反引号，已修完），**会写回**目标文件；目标之一 `sp-t2-verify.sh` 已退役，**不要对 `tools/` 跑**；文件末尾那段「双引号内含未转义反引号」的检查可复用 | `<目录>` |
 
 ## 不在这里的
 

@@ -6,5 +6,6 @@
 | 2026-12-30 | tools/tests/test_run2_retro.py:2 | 合成调度／工人会话记录行与代发台账行（内联夹具），钉 run2-retro.py 现行为 | 长期＝合成夹具，不接真；真实会话记录的读数由回看卡承担 | 本需求收尾（登记随任务提交） |
 | 2026-12-30 | tools/tests/test_cost_tally.py:2 | 合成会话记录行（内联夹具），钉 cost-tally.py 现行为 | 长期＝合成夹具，不接真；真实会话记录的读数由回看卡承担 | 本需求收尾（登记随任务提交） |
 | 2026-12-30 | tools/tests/test_watch_chat.py:2 | 假轮询源（内联小脚本，顶替 orca agent read 的输出）与合成聊天快照 | 长期＝合成夹具，不接真；默认源对真 Orca 的实跑由使用者在真实场合验证 | 本需求收尾（登记随任务提交） |
+| 2026-12-30 | tools/tests/test_send_log.py:2 | 合成台词文件与临时台账（tempfile，测试自清），测 send-log.py | 长期＝合成夹具，不接真 | 本需求收尾（登记随任务提交） |
 汇总命令：grep -rn "MOCK-PENDING:" . | grep -v mock台账
 基线注记：基线九件 16 处（AGENTS.md、docs、旧计划、templates 里的规范文本自引），不在表内、不计入本表登记数；本需求设计稿与计划里的自引另计（2026-12-30 计划复审轮定稿时全仓库合计 28 处、11 件，按 git grep -o 口径）。

@@ -99,7 +99,8 @@
       "Edit(./.claude/**)",
       "Bash(git * push*)",
       "Edit(./SOUL.md)",
-      "Edit(./skills/agent-team-dispatch/**)"
+      "Edit(./skills/agent-team-dispatch/**)",
+      "Bash(uv lock*)"
     ]
   }
 }

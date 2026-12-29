@@ -40,8 +40,9 @@ want_deny = ["Bash(git push)", "Bash(git push *)", "Bash(git reset --hard *)", "
              "Bash(uv add *)", "Bash(uv remove *)", "Bash(uv pip *)", "Bash(uv run --with *)", "Bash(pip install *)",
              "Bash(pip3 install *)", "Bash(python -m pip install *)", "Bash(npm install *)", "Bash(npm i *)", "Bash(pnpm add *)",
              "Bash(pnpm install *)",
-             "Edit(~/orca/workspaces/**)", "Edit(./.claude/**)", "Bash(git * push*)", "Edit(./SOUL.md)", "Edit(./skills/agent-team-dispatch/**)"]
-say(deny == want_deny, "deny 恰为原有 16 条命令拒绝＋2 条编辑拒绝＋1 条推送（2026-12-25 档位批与最小补法批加）＋2 条不许编辑自己的约定件（2026-12-26 回看追加批加）、逐条相同（%d 条）" % len(deny))
+             "Edit(~/orca/workspaces/**)", "Edit(./.claude/**)", "Bash(git * push*)", "Edit(./SOUL.md)", "Edit(./skills/agent-team-dispatch/**)",
+             "Bash(uv lock*)"]
+say(deny == want_deny, "deny 恰为原有 16 条命令拒绝＋2 条编辑拒绝＋1 条推送（2026-12-25 档位批与最小补法批加）＋2 条不许编辑自己的约定件（2026-12-26 回看追加批加）＋1 条 uv lock*（2026-12-29 场一回看批加）、逐条相同（%d 条）" % len(deny))
 want_ask = ["Bash(git -c *)", "Bash(git * -c *)", "Bash(git * --config-env*)", "Bash(git * --exec-path*)", "Bash(git * ext::*)",
             "Bash(git * --output*)", "Bash(git * commit*)", "Bash(git * merge *)", "Bash(git * push*)", "Bash(git * pull*)",
             "Bash(git * fetch*)", "Bash(git * checkout*)", "Bash(git * switch*)", "Bash(git * restore*)", "Bash(git * reset*)",
@@ -171,6 +172,17 @@ fell = [c for c in DENIED if "拒绝" not in outcome(c)]
 deny[:] = save_d
 say(had_push_rule and fell == ["git -C x push origin status", "git -c a=b push", "git --git-dir=y push --force"],
     "匹配语义模拟的非空过对照：拿掉 git * push* 后，三种带全局选项的推送写法不再被拒、落回先问（%d 条）" % len(fell))
+# 2026-12-29 场一回看批（决策卡.md 已决事项 53 ②）：uv lock* 进拒绝清单——场一工人跑的那条复合命令，第一段必须被拒
+UV = ["uv lock --upgrade-package pytest && uv sync && uv run pytest --version", "uv lock"]
+uv_bad = [c for c in UV if outcome(c)[0] != "拒绝"]
+say(not uv_bad, "匹配语义模拟：uv lock 的写法命中拒绝（场一那条复合命令的第一段被拒；不符：%s）" % uv_bad)
+save_u = deny[:]
+had_uv = "Bash(uv lock*)" in deny
+if had_uv:
+    deny.remove("Bash(uv lock*)")
+fell_u = [c for c in UV if "拒绝" not in outcome(c)]
+deny[:] = save_u
+say(had_uv and fell_u == UV, "匹配语义模拟的非空过对照：拿掉 uv lock* 后，场一那条命令的每一段都不再被拒（%d 条）" % len(fell_u))
 leaked = [c for c in NOT_ALLOWED if "放行" in outcome(c)]
 say(not leaked, "匹配语义模拟：不应放行的 %d 条无一放行（放行了：%s）" % (len(NOT_ALLOWED), leaked[:3]))
 # 已知残余（不计通过失败，每次打印提醒）：只读词恰好是参数里一个独立的词时仍会被放行——规则不是安全边界

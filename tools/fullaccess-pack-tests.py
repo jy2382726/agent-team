@@ -102,7 +102,7 @@ h = home("t5")
 code, out = run(*PY, PACK, "install", STAGE, h, "Edit(e/AIProject/session-meter/**)")
 say(code == 2 and "写法不对" in out and not os.path.exists(os.path.join(h, "skills")), "T5 项目拒绝规则写法不对：拒绝装机")
 
-# T6 常规路径：装前是本批之前的家目录状态（allow 47／ask 26／deny 16，备份件）＋ 给项目拒绝规则
+# T6 常规路径：装前是「本批之前的家目录形状」——由当前源头派生（放行加一条项目读规则、先问去掉 branch 两条、拒绝去掉全部 Edit 行），再给项目拒绝规则
 h = home("t6", ["Read(//e/AIProject/session-meter/**)"])
 src_old = json.loads(io.open(os.path.join(WT, "团队", "接入材料", "settings.dispatch.json"), encoding="utf-8").read())["permissions"]
 src_old["ask"] = [r for r in src_old["ask"] if "branch" not in r]

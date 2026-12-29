@@ -15,7 +15,7 @@ WTV="$HERE"
 OUT="${OUT_DIR:-$ROOT/.superpowers/sdd/tools-out}"
 mkdir -p "$OUT"
 LIB="E:/AIProject/vibe-methods"
-BASE_LAYERING="${BASE_LAYERING:-1ce2b68}"   # 铁律钉值所据的提交（2026-12-29 场一回看批 1ce2b68：铁律 3 加一句后重钉；此前＝条文分层批的基点 486261f）
+BASE_LAYERING="${BASE_LAYERING:-900897e}"   # 铁律钉值所据的提交（2026-12-29 场一回看批 900897e：铁律 3 加一句并取短写法后重钉；此前＝条文分层批的基点 486261f）
 run() {
   local name="$1"; shift
   local log="$OUT/suite-$TAG-$name.log"

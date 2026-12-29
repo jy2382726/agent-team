@@ -3,7 +3,7 @@
 #   python -X utf8 -I send-log.py record  --log <台账.jsonl> --chat <聊天> <台词文件>
 #   python -X utf8 -I send-log.py receipt --log <台账.jsonl> (<台词文件> | --sha256 <64 位>)
 #   python -X utf8 -I send-log.py check   --log <台账.jsonl> (<台词文件> | --sha256 <64 位>)
-#   台账：UTF-8、LF、一行一个 JSON 对象、只追加（文件不存在就建）。台词指纹＝文件按 UTF-8 读入（去 BOM、行尾统一成 LF）后
+#   台账：UTF-8、LF、一行一个 JSON 对象、只追加（文件不存在就建；末尾是半行时先补一个换行再追加）。台词指纹＝文件按 UTF-8 读入（去 BOM、行尾统一成 LF）后
 #   全文的 sha256：台账存 64 位全文值，stdout 显示前 16 位；按内容认，不按路径认。
 # 退出码：record 与 receipt 记上＝0；check：0=发过（有回执）、1=无记录、2=记了未确认发（有 record 没 receipt）；
 #   3=出错（用法错、台词文件读不到或不是 UTF-8、台账读不懂或有损坏行、没 record 就补回执）。用法错退 3 不退 argparse
@@ -72,8 +72,16 @@ def lookup(log_path, sha):
 
 
 def append(log_path, entry):
-    # 只追加：一行一个 JSON 对象，UTF-8、LF；文件不存在就建
+    # 只追加：一行一个 JSON 对象，UTF-8、LF；文件不存在就建。
+    # 台账已有内容而末字节不是换行（上一次写到一半就断了）：先补一个换行——不然新行接在半行后面，连自己也读不回
+    half_line = False
+    if os.path.isfile(log_path) and os.path.getsize(log_path) > 0:
+        with io.open(log_path, "rb") as f:
+            f.seek(-1, os.SEEK_END)
+            half_line = f.read(1) != b"\n"
     with io.open(log_path, "a", encoding="utf-8", newline="\n") as f:
+        if half_line:
+            f.write("\n")
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
@@ -102,7 +110,8 @@ def main(argv=None):
             append(a.log, {"kind": "record", "time": t, "chat": a.chat, "file": a.speech, "sha256": sha})
             print("record fp=%s chat=%s time=%s" % (sha[:16], a.chat, t))
             return 0
-        sha = speech_sha256(a.speech) if a.speech else a.sha256.lower()
+        # 判 None 不判真假值：台词文件给了空串也是「给了」，落到打开文件失败退 3——不然会去 .lower() 一个 None、带栈退 1，与「无记录」撞码
+        sha = speech_sha256(a.speech) if a.speech is not None else a.sha256.lower()
         record_time, receipt_time = lookup(a.log, sha)
         if a.cmd == "receipt":
             if record_time is None:

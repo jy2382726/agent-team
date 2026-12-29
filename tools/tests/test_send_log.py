@@ -105,6 +105,7 @@ class SendLogTest(unittest.TestCase):
                      ["check", "--log", log],                         # 台词文件与 --sha256 都没给
                      ["check", "--log", log, talk, "--sha256", SHA],  # 都给了
                      ["check", "--log", log, "--sha256", "abc"],      # 不是 64 位十六进制
+                     ["check", "--log", log, ""],                     # 台词文件给了空串
                      ["record", "--log", log, talk],                  # record 缺 --chat
                      ["send", "--log", log, talk]]                    # 没有这个子命令
             for args in cases:

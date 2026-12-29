@@ -40,7 +40,8 @@
       "Read(./.env.local)",
       "Read(./secrets/**)",
       "Edit(./.claude/**)",
-      "Bash(git * push*)"
+      "Bash(git * push*)",
+      "Bash(uv lock*)"
     ]
   }
 }

@@ -80,8 +80,8 @@ say(code == 2 and "REFUSE" in out and "Edit(./secret/**)" in out and not os.path
 h = home("t3b", (), ["Edit(~/elsewhere/**)"])
 code, out = run(*PY, PACK, "install", STAGE, h)
 inst = json.loads(io.open(os.path.join(h, ".claude", "settings.json"), encoding="utf-8").read())["permissions"] if code == 0 else {}
-say(code == 0 and "Edit(~/elsewhere/**)" in inst.get("deny", []) and len(inst.get("deny", [])) == 22,
-    "T3b 家目录形状的规则视为项目行、带着走不丢（deny 共 %d 条）" % len(inst.get("deny", [])))
+say(code == 0 and "Edit(~/elsewhere/**)" in inst.get("deny", []) and len(inst.get("deny", [])) == 23,
+    "T3b 家目录形状的规则视为项目行、带着走不丢（deny 共 %d 条；2026-12-29 起源头 22＋项目行 1＝23）" % len(inst.get("deny", [])))
 
 # T4 项目行重复：install 去重后带走；verify 对残留的重复报红
 h = home("t4", ["Read(//e/AIProject/session-meter/**)", "Read(//e/AIProject/session-meter/**)"])
@@ -102,7 +102,7 @@ h = home("t5")
 code, out = run(*PY, PACK, "install", STAGE, h, "Edit(e/AIProject/session-meter/**)")
 say(code == 2 and "写法不对" in out and not os.path.exists(os.path.join(h, "skills")), "T5 项目拒绝规则写法不对：拒绝装机")
 
-# T6 常规路径：装前是本批之前的家目录状态（allow 47／ask 26／deny 16，备份件）＋ 给项目拒绝规则
+# T6 常规路径：装前是「本批之前的家目录形状」——由当前源头派生（放行加一条项目读规则、先问去掉 branch 两条、拒绝去掉全部 Edit 行），再给项目拒绝规则
 h = home("t6", ["Read(//e/AIProject/session-meter/**)"])
 src_old = json.loads(io.open(os.path.join(WT, "团队", "接入材料", "settings.dispatch.json"), encoding="utf-8").read())["permissions"]
 src_old["ask"] = [r for r in src_old["ask"] if "branch" not in r]
@@ -112,8 +112,8 @@ io.open(os.path.join(h, ".claude", "settings.json"), "w", encoding="utf-8", newl
     json.dumps({"permissions": src_old}, indent=2, ensure_ascii=False) + "\n")
 code, out = run(*PY, PACK, "install", STAGE, h, "Edit(//e/AIProject/session-meter/**)")
 inst = json.loads(io.open(os.path.join(h, ".claude", "settings.json"), encoding="utf-8").read())["permissions"]
-say(code == 0 and (len(inst["allow"]), len(inst["ask"]), len(inst["deny"])) == (47, 28, 22),
-    "T6 常规路径：装后 allow／ask／deny＝%d／%d／%d" % (len(inst["allow"]), len(inst["ask"]), len(inst["deny"])))
+say(code == 0 and (len(inst["allow"]), len(inst["ask"]), len(inst["deny"])) == (47, 28, 23),
+    "T6 常规路径：装后 allow／ask／deny＝%d／%d／%d（2026-12-29 起 deny 23：多 uv lock* 一条）" % (len(inst["allow"]), len(inst["ask"]), len(inst["deny"])))
 code, out = run(*PY, PACK, "verify", WT, h)
 say(code == 0 and "fail=0" in out, "T6 装后 verify 全绿（%s）" % [l for l in out.split("\n") if l.startswith("SUMMARY")])
 

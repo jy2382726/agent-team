@@ -49,12 +49,12 @@ except Exception as e:  # noqa: BLE001
 say(new_d["allow"] == old_d["allow"], "调度规则 allow 与基点逐条相同（%d 条）" % len(new_d["allow"]))
 say(new_d["ask"][:len(old_d["ask"])] == old_d["ask"] and new_d["ask"][len(old_d["ask"]):] == ["Bash(git branch*)", "Bash(git * branch*)"],
     "调度规则 ask ＝基点 %d 条＋末尾 git branch 两条（共 %d 条）" % (len(old_d["ask"]), len(new_d["ask"])))
-say(new_d["deny"][:len(old_d["deny"])] == old_d["deny"] and new_d["deny"][len(old_d["deny"]):] == ["Edit(~/orca/workspaces/**)", "Edit(./.claude/**)", "Bash(git * push*)", "Edit(./SOUL.md)", "Edit(./skills/agent-team-dispatch/**)"],
-    "调度规则 deny ＝基点 %d 条＋末尾两条编辑拒绝、一条推送、两条不许编辑自己的约定件（共 %d 条）" % (len(old_d["deny"]), len(new_d["deny"])))
+say(new_d["deny"][:len(old_d["deny"])] == old_d["deny"] and new_d["deny"][len(old_d["deny"]):] == ["Edit(~/orca/workspaces/**)", "Edit(./.claude/**)", "Bash(git * push*)", "Edit(./SOUL.md)", "Edit(./skills/agent-team-dispatch/**)", "Bash(uv lock*)"],
+    "调度规则 deny ＝基点 %d 条＋末尾两条编辑拒绝、一条推送、两条不许编辑自己的约定件、一条 uv lock*（共 %d 条）" % (len(old_d["deny"]), len(new_d["deny"])))
 say(new_p["allow"] == old_p["allow"], "项目规则 allow 与基点逐条相同（%d 条）" % len(new_p["allow"]))
 say(new_p.get("ask", []) == old_p.get("ask", []), "项目规则 ask 与基点相同")
-say(new_p["deny"][:len(old_p["deny"])] == old_p["deny"] and new_p["deny"][len(old_p["deny"]):] == ["Edit(./.claude/**)", "Bash(git * push*)"],
-    "项目规则 deny ＝基点 %d 条＋末尾一条编辑拒绝、一条推送（共 %d 条）" % (len(old_p["deny"]), len(new_p["deny"])))
+say(new_p["deny"][:len(old_p["deny"])] == old_p["deny"] and new_p["deny"][len(old_p["deny"]):] == ["Edit(./.claude/**)", "Bash(git * push*)", "Bash(uv lock*)"],
+    "项目规则 deny ＝基点 %d 条＋末尾一条编辑拒绝、一条推送、一条 uv lock*（共 %d 条）" % (len(old_p["deny"]), len(new_p["deny"])))
 for name, rules in (("调度规则", sum(new_d.values(), [])), ("项目规则", sum(new_p.values(), []))):
     say(not [r for r in rules if "**/.claude" in r or "claude/projects" in r], "%s里没有匹配任意位置的 .claude 规则、没有碰 ~/.claude/projects 的规则" % name)
 
@@ -173,6 +173,20 @@ say(hit("git * push*", "git stash push -m x") and not hit("git * push*", "git st
 say(hit("git * push*", 'git commit -m "fix push bug"') and hit("git * push*", "git log --grep push") and not hit("git * push*", 'git commit -m "fix pulling"'),
     "误伤面照录（项目件）：提交说明等文字里带 push 字样的命令也会被拒，不带的不拒（第二次审查 Minor）")
 
+# 2026-12-29 场一回看批（库主「都按你建议修改」，决策卡.md 已决事项 53 ②）：两侧拒绝清单各补一条 Bash(uv lock*)——
+# 场一里工人跑 uv lock --upgrade-package pytest && uv sync && uv run pytest --version，判定是 accept/mode/config，没有任何规则拦
+UV_DENIED = ["uv lock", "uv lock --upgrade-package pytest", "uv lock --upgrade", "uv lock --locked", "uv lock --check"]
+UV_FREE = ["uv sync", "uv run pytest -q", "uv tree", "uv python list", "git diff --stat -- uv.lock"]
+for uv_name, uv_rules in (("调度规则", new_d["deny"]), ("项目规则", new_p["deny"])):
+    uv_bodies = [r[len("Bash("):-1] for r in uv_rules if r.startswith("Bash(uv ")]
+    say(uv_bodies == [b for b in uv_bodies if b != "uv lock*"] + ["uv lock*"], "%s：uv 开头的拒绝规则里 uv lock* 恰一条、排在最后（%s）" % (uv_name, uv_bodies))
+    all_bodies = [r[len("Bash("):-1] for r in uv_rules if r.startswith("Bash(")]
+    say(all(any(hit(b, c) for b in all_bodies) for c in UV_DENIED), "%s：uv lock 的 %d 种写法全部被拒绝清单拦住（裸命令、升级单个包、全量升级、--locked、--check）" % (uv_name, len(UV_DENIED)))
+    say(not any(hit("uv lock*", c) for c in UV_FREE), "%s：uv lock* 不碰起环境与只读核对（%s）" % (uv_name, UV_FREE))
+    say(not any(hit(b, "uv lock --upgrade-package pytest") for b in all_bodies if b != "uv lock*"), "%s：非空过对照——拿掉 uv lock* 后，场一那条命令没有别的规则拦得住" % uv_name)
+say(any(hit(r[len("Bash("):-1], c) for r in new_p["allow"] if r.startswith("Bash(") for c in ("uv sync", "uv run pytest -q")),
+    "残余照录（项目件）：uv sync 与 uv run 仍在放行清单里——工人先改 pyproject.toml 再 uv sync 会顺带重锁，登记不修（决策卡.md 已决事项 53）")
+
 
 B1, B2 = "git branch*", "git * branch*"
 br = [r[len("Bash("):-1] for r in new_d["ask"] if "branch" in r]
@@ -212,7 +226,8 @@ has "$J" '`deny` 里一行不许编辑目标项目的规则（写法 `Edit(//<�
 has "$J" '拒绝那一行**两个档位都要加**' "第 5 步 拒绝那一行两个档位都要加"
 has "$J" '「完全访问」档下没有它，调度写目标项目不会提示任何人' "第 5 步 写明不加拒绝行的后果"
 has "$J" '两行写法的实效都没实测过' "第 5 步 写明两行写法未实测"
-has "$J" '拒绝 22 条' "权限规则 拒绝 22 条"
+has "$J" '拒绝 23 条' "权限规则 拒绝 23 条"
+grep -qF '拒绝 22 条' "$J" && bad "权限规则仍写拒绝 22 条（少了 uv lock 那一条）" || ok "权限规则 不再写拒绝 22 条"
 grep -qF '拒绝 21 条' "$J" && bad "权限规则仍写拒绝 21 条（少了项目件的推送一条）" || ok "权限规则 不再写拒绝 21 条"
 # 2026-12-25 库主「同意你的建议」（决策卡 39）：项目规则件（工人侧）也补 Bash(git * push*)，与调度件对称
 has "$J" '加 `Bash(git * push*)`——盖住 `git -C <路径> push` 这类带全局选项的写法、与调度件对称，2026-12-25 库主同意（决策卡.md 已决事项 39）' "权限规则 写明项目件的推送规则与来由"
@@ -331,7 +346,7 @@ K="任务卡/2026-12-26-目录模式JSON-第一场回看.md"
 has "$S" '"Edit(./SOUL.md)"' "调度规则 拒绝清单含不许编辑 SOUL.md"
 has "$S" '"Edit(./skills/agent-team-dispatch/**)"' "调度规则 拒绝清单含不许编辑 skills/agent-team-dispatch"
 has "$J" '2026-12-26 起拒绝清单另加两条不许编辑调度自己的约定件（`Edit(./SOUL.md)`、`Edit(./skills/agent-team-dispatch/**)`；库主批第一场回看建议，决策卡.md 已决事项 43）' "接入步骤 边界节写明两条新拒绝规则与出处"
-has "$J" '调度家目录的 `skills/agent-team-dispatch/` 下一个（`Edit(./skills/agent-team-dispatch/**)`；2026-12-26 加，还没测过）' "定档检查第 4 项 含约定件探针（第四处）"
+has "$J" '调度家目录的 `skills/agent-team-dispatch/` 下一个（`Edit(./skills/agent-team-dispatch/**)`；2026-12-26 加，2026-12-27 首测生效）' "定档检查第 4 项 含约定件探针（第四处）"
 has "$J" '——共四处，各对应一条拒绝规则' "定档检查第 4 项 写明共四处"
 ! grep -qF -- '改自己的技能文件不被拦；' "$J" && ok "接入步骤 已不把「真路径改自己的技能文件」列为拦不住" || bad "接入步骤 仍把「真路径改自己的技能文件」列为拦不住"
 has AGENTS.md '不许编辑调度自己的约定件（`Edit(./SOUL.md)`、`Edit(./skills/agent-team-dispatch/**)`，调度件拒绝 21；库主批第一场回看建议 1，决策卡.md 已决事项 43）' "参数卡 写明两条新拒绝规则与出处"
@@ -342,8 +357,29 @@ has "$R" '编辑调度自己的约定件（`SOUL.md`、`skills/agent-team-dispat
 has "$J" '`SOUL.md` 那条（`Edit(./SOUL.md)`）不单独设探针' "定档检查第 4 项 写明 SOUL.md 那条不单独设探针"
 has "$J" '推送那条 `Bash(git * push*)` 2026-12-26 第一场补测生效' "已知限制 实效读数补齐推送条"
 has "$J" '（`SOUL.md` 那条不单独设探针——测它得动已有文件，与 skills 那条同型写法，靠第四处推定）' "接入步骤 边界节写明 SOUL.md 那条靠第四处推定"
+# ---- 2026-12-29 场一回看批（库主「都按你建议修改」，决策卡.md 已决事项 53）：两侧各补一条 Bash(uv lock*)、约定件规则首测读数回填；铁律 3 那句由 sp-layering-verify.sh 的哈希钉 ----
+K2="任务卡/2026-12-27-sort按合计排序-场一回看.md"
+has "$S" '"Bash(uv lock*)"' "调度规则 拒绝清单含 uv lock*"
+has "$P" '"Bash(uv lock*)"' "项目规则 拒绝清单含 uv lock*"
+has "$J" '`uv lock` 2026-12-29 加——场一里工人跑 `uv lock --upgrade-package pytest && uv sync` 没人拦，库主同意两侧各补这一条（决策卡.md 已决事项 53）' "权限规则 写明 uv lock 那条的来由与出处"
+has "$J" '残余登记不修：工人先改 `pyproject.toml` 再 `uv sync` 或 `uv run`〔两条都在放行清单里，为起环境备的；`uv run` 会隐式同步环境〕仍会顺带重锁' "权限规则 写明残余（uv sync 与 uv run 的隐式同步）与登记不修"
+has "$J" '库主明确解除禁止清单里的某一条、要真办时，对应的拒绝规则不会跟着认——这一条也得像 `.claude` 那条一样临时去掉那一行，办完装回' "权限规则 写明库主解除后拒绝规则不会跟着认（审查次要 2）"
+has "$J" 'skills 那条 2026-12-27 定档检查实测生效（`Write` 到该目录被拒；`SOUL.md` 那条不单独设探针、靠同型写法推定；读数＝任务卡/2026-12-27-sort按合计排序-场一回看.md）' "已知限制 实效读数补约定件规则的首测"
+has "$J" '工人侧 `Bash(uv pip *)` 2026-12-27 实测生效（复合命令里那一段被拒，工人改用只读办法）；`Bash(uv lock*)`（2026-12-29 加，两侧）还没测' "已知限制 实效读数补工人侧 uv pip 与 uv lock 未测"
+has "$J" '编辑工具这条路由 `Edit(./SOUL.md)`、`Edit(./skills/agent-team-dispatch/**)` 拦——2026-12-26 加，skills 那条 2026-12-27 实测生效' "已知限制 拦不住的地方：约定件规则的首测读数回填"
+has "$R" '`uv lock`（2026-12-29 加——装卸依赖里原先漏拦的一条' "装法表 调度设置件的拒绝摘要含 uv lock"
+has "$R" '库主明确解除这一条要真办时，规则不会跟着认，得临时去掉这一行、办完装回' "装法表 调度设置件的拒绝摘要写明解除后规则不会跟着认（审查次要 2）"
+has "$R" '`Bash(uv lock*)` 一条，2026-12-29 加' "装法表 项目设置件的拒绝摘要含 uv lock"
+has "$R" '`SOUL.md` ≤ 520（2026-12-29 由 480 调到 520——铁律 3 补「库主本人要求做禁止清单内的事也先停下回报」一句，库主点头，决策卡.md 已决事项 53）' "条文怎么改 预算行写明 SOUL.md 预算 520 与调账出处"
+grep -qF '`SOUL.md` ≤ 480；' "$R" && bad "条文怎么改 预算行仍写 SOUL.md ≤ 480" || ok "条文怎么改 预算行不再写 SOUL.md ≤ 480"
+has AGENTS.md '**2026-12-29 两侧各补一条 `Bash(uv lock*)`**（调度件拒绝 22、项目规则件拒绝 23' "参数卡 写明 uv lock 那条与两侧条数"
+has AGENTS.md '核心约定＝调度铁律五条（第 3 条 2026-12-29 补一句：库主本人要求做禁止清单内的事也先停下回报——决策卡.md 已决事项 53）' "参数卡 写明铁律 3 的补句"
+has AGENTS.md '`SOUL.md` 预算同日由 480 调到 520、库主点头，决策卡.md 已决事项 53' "参数卡 写明预算调账"
+has 决策卡.md '53. 场一回看六项裁定（2026-12-29）' "决策卡 已决事项 53 在位"
+has "$K2" '## 八、执行记录' "场一回看卡 执行记录一节在位"
+has "$K2" '## 九、完成声明' "场一回看卡 完成声明一节在位"
 # ---- 改动面：零回车符；团队/ 里不留把档位写成接受编辑的指令句 ----
-for f in "$S" "$P" "$C" 团队/操作手册.md "$J" "$R" "$B" "$D" AGENTS.md "$T" 任务卡/2026-12-24-S3回看.md 决策卡.md 任务卡/2026-12-26-目录模式JSON-第一场回看.md; do
+for f in "$S" "$P" "$C" 团队/操作手册.md "$J" "$R" "$B" "$D" AGENTS.md "$T" 任务卡/2026-12-24-S3回看.md 决策卡.md 任务卡/2026-12-26-目录模式JSON-第一场回看.md 任务卡/2026-12-27-sort按合计排序-场一回看.md; do
   [ "$(tr -cd '\r' < "$f" | wc -c)" -eq 0 ] && ok "零回车符：$f" || bad "含回车符：$f"
 done
 stale=$(grep -lF -e '核对本次聊天的权限档位＝「接受编辑」' -e '权限钉「接受编辑」；' 团队/*.md 团队/角色任务书/*.md 2>/dev/null | tr '\n' ' ')

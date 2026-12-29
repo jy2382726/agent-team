@@ -25,7 +25,9 @@ ADDED = [("范式增补-BMAD.md", "## BMAD 项目增补（装进 skills/agent-te
 MANUAL_SRC = "操作手册.md"
 MANUAL_FILES = ["操作手册-通用.md", "操作手册-BMAD.md", "操作手册-SP.md"]
 # 约定层字数预算（字符数含换行；量的是源头切出的正文，SOUL.md 取 <项目名> 占位符形态）。调预算须库主点头并记决策卡
-BUDGET = {"soul": 480, "rules": 3000, "范式增补-BMAD.md": 1850, "范式增补-SP.md": 2700}
+#   SOUL.md：480（2026-12-26 条文分层定）→ 520（2026-12-29 场一回看批：铁律 3 补「库主本人要求做禁止清单内的事也先停下回报」一句，
+#   正文 473 → 511；库主点头，决策卡.md 已决事项 53）
+BUDGET = {"soul": 520, "rules": 3000, "范式增补-BMAD.md": 1850, "范式增补-SP.md": 2700}
 BUDGET_NAME = {"soul": "SOUL.md", "rules": "SKILL.md 正文", "范式增补-BMAD.md": "范式增补-BMAD.md", "范式增补-SP.md": "范式增补-SP.md"}
 
 
@@ -203,6 +205,7 @@ def check(stage, installed=False):
         yes({"Edit(~/orca/workspaces/**)", "Edit(./.claude/**)", "Edit(./SOUL.md)", "Edit(./skills/agent-team-dispatch/**)"} <= set(deny_rules), "调度免提示规则的拒绝清单含不许编辑 Orca 工作树、自己的 .claude/ 与自己的约定件")
         yes(not [r for r in deny_rules if "**/.claude" in r], "拒绝清单没有匹配任意位置的 .claude 规则（那会拦工人写自动记忆）")
         yes("Bash(git * push*)" in deny_rules, "调度免提示规则的拒绝清单含 git * push*（git -C <路径> push 等写法，2026-12-25 决策卡 36）")
+        yes("Bash(uv lock*)" in deny_rules, "调度免提示规则的拒绝清单含 uv lock*（装卸依赖里原先漏拦的一条，2026-12-29 决策卡 53）")
         yes("Bash(git branch *)" in d["permissions"].get("allow", []), "放行清单仍留着 git branch *（切回「接受编辑」时用；先问先于放行，平时不起作用）")
         yes("additionalDirectories" not in read(sp), "调度免提示规则不含 additionalDirectories（那会让调度改项目文件也自动放行）")
         # verify 模式下 stage 是 bot 家目录：装后允许比源头多出项目专属的读规则与拒绝规则（接入步骤第 5 步，每接一个项目各一行），其余必须相同

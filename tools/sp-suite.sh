@@ -34,6 +34,7 @@ run layering   bash "$WTV/sp-layering-verify.sh" "$ROOT" "$BASE_LAYERING"
 run pack       python -X utf8 -I "$WTV/sp-bot-pack.py" stage "$ROOT" "$OUT/suite-$TAG-stage"
 run packtests  python -X utf8 -I "$WTV/fullaccess-pack-tests.py" "$ROOT" "$OUT"
 run readme     python -X utf8 -I "$WTV/readme-verify.py" "$ROOT"
+run unittests python -X utf8 -I -B -m unittest discover -s "$ROOT/tools/tests" -p "test_*.py"
 if [ -n "$HOME_DIR" ]; then
   run home     python -X utf8 -I "$WTV/sp-bot-pack.py" verify "$ROOT" "$HOME_DIR"
 fi

@@ -181,7 +181,7 @@ def check(stage, installed=False):
         p = os.path.join(skill, "references", "角色任务书", f)
         yes(os.path.isfile(p) and sha(p) == sha(os.path.join(ROOT, "团队", "角色任务书", f)), "references/角色任务书/%s 与源头逐字节相同" % f)
     got = sorted(os.listdir(os.path.join(skill, "references", "角色任务书")))
-    yes(got == books, "references/角色任务书 恰为源头九件（多出或缺漏皆不符）")
+    yes(got == books, "references/角色任务书 恰为源头十件（多出或缺漏皆不符）")
     sp = os.path.join(stage, ".claude", "settings.json")
     src_sp = os.path.join(ROOT, "团队", "接入材料", "settings.dispatch.json")
     yes(os.path.isfile(sp), ".claude/settings.json 在位")

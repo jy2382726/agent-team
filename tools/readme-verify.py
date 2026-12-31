@@ -46,10 +46,10 @@ say(not leak, "README 不含本机路径、用户名、内部项目名%s" % ("" 
 
 # 4. 数字与条文对得上源头
 team = tracked("团队")
-say(len(team) == 18, "团队/ 共 18 件（实得 %d）" % len(team))
+say(len(team) == 19, "团队/ 共 19 件（实得 %d）" % len(team))
 sp = [f for f in team if f.startswith("团队/角色任务书/") and "BMAD" not in f]
 bm = [f for f in team if f.startswith("团队/角色任务书/BMAD-")]
-say(len(sp) == 5 and len(bm) == 4, "角色任务书 SP 五份、BMAD 四份（实得 %d、%d）" % (len(sp), len(bm)))
+say(len(sp) == 5 and len(bm) == 5, "角色任务书 SP 五份、BMAD 五份（实得 %d、%d）" % (len(sp), len(bm)))
 conv = read("团队/调度约定.md")
 nums = [int(m) for m in re.findall(r"^(\d+)\. \*\*", conv, re.M)]
 core = [n for n in nums if n <= 14]

@@ -97,7 +97,7 @@ yes(changed == sorted(EXPECT), "相对基点改动的文件恰为预期清单（
 yes(any("计划审核门（宪法总纲取舍二「底线不裁」所列审核门之一" in l for l in A), "块 3「计划审核门」括注＝v1.40.0 新写法（不再指向计划模板里已删的词）")
 yes(fx is not None and not any("见库 docs" in l for l in fx), "入口页脚不含「见库 docs」（v1.40.0 删「库」字）")
 fc = lines(rb(os.path.join(root, "流程契约.md")))
-yes(any(l.strip() == "版本：v1.42.0" for l in fc), "流程契约版本行＝v1.42.0")
+yes(any(l.strip() == "版本：v1.43.0" for l in fc), "流程契约版本行＝v1.43.0")
 jd = lines(rb(os.path.join(root, "docs", "40-变更与恢复", "交接卡说明.md")))
 yes(any("卡其余字段过期时" in l and "仍须读" in l for l in jd), "交接卡说明使用规则第二条含「过期时仍须读」句")
 # v1.41.0（起草核对射程收口批，2026-12-25）
@@ -106,6 +106,13 @@ yes(any("新测试、新代码的期望值属起草预期（按设计稿与用�
 # v1.42.0（终审时点补句批，2026-12-27）
 yes(sum("时点＝最后一个实施任务之后、收尾固定步骤之前" in l for l in fc) == 2, "流程契约终审时点括注恰两处（座位表审查行＋两模式段）")
 yes(any("全分支终审时点＝最后一个实施任务之后、本收尾任务之前" in l for l in pt), "计划模板收尾任务节含 v1.42.0 终审时点说明行")
+# v1.43.0（团队并发批，2026-12-30 落库；agent-team 2026-12-31 同步）
+yes(sum(l.startswith("| 团队并发 |") for l in fc) == 1, "流程契约座位表「团队并发」行恰一处")
+yes(any(l.startswith("团队并发注记（v1.43.0）") for l in fc), "流程契约含「团队并发注记（v1.43.0）」段")
+for key, name in [("- 拆分：并行的最小单位是计划里的一个实施任务", "拆分"), ("- 并入与合并门：任务分支只并入集成分支，不直接进基分支", "并入与合并门"), ("- 审查：每任务审查在各任务分支上做", "审查"), ("- 座位：每任务四元组仍只有一个座位＝计划任务槽", "座位"), ("- 共享文件：00-项目入口.md、决策卡、交接卡在并行期间仍只有一个写入座位", "共享文件")]:
+    yes(sum(l.startswith(key) for l in fc) == 1, "团队并发注记「%s」条恰一处" % name)
+yes(any(l.startswith("| 00-项目入口.md 写入权 |") and "计划内并行期间任务分支上的工人不写入口" in l for l in fc), "座位表入口写入权行含并行期指针（任务分支上的工人不写入口）")
+yes(any("计划内并行时，本任务只在本计划工作分支（集成分支）上、全部任务分支并入之后执行一次，任务分支上不做。" in l for l in pt), "计划模板收尾任务节含 v1.43.0 计划内并行说明句")
 
 print("SUMMARY pass=%d fail=%d" % (ok, len(bad)))
 sys.exit(1 if bad else 0)

@@ -10,7 +10,7 @@
 
 ## 一、前置清单
 
-- ⓪ session-meter 已同步方法库 v1.43.0 两件（2026-12-31 库主当次授权已办，提交 fdbc5bc——核对法：`git -C E:/AIProject/session-meter log -1 --format=%h -- 流程契约.md` 得 fdbc5bc，流程契约「版本：」行＝v1.43.0 且含「团队并发」行与注记五条；设计稿「约束与授权」第 3 条明写它是 C3-2 的前置）。
+- ⓪ session-meter 已同步方法库 v1.43.0 两件（2026-12-31 库主当次授权已办，提交 fdbc5bc——核对法：`git -C <session-meter 项目根> log -1 --format=%h -- 流程契约.md` 得 fdbc5bc，流程契约「版本：」行＝v1.43.0 且含「团队并发」行与注记五条；设计稿「约束与授权」第 3 条明写它是 C3-2 的前置）。
 - ① C3-0 合并＋装机（`session-meter-调度` 家目录）＋新开调度聊天自检五项与定档检查四项。
 - ② C3-1 合入 agent-team master，`tools/` 绝对路径已登记（主会话在 C3-1 收口后把「C3-1 已合入（提交号）」填进本条——见 C3-1 卡第三节）。
 - ③ `.gitignore` 含 `.worktrees/`、`.superpowers/`（已核，2026-12-31 实读——P10 成立）。

@@ -1,4 +1,4 @@
-# tools/cost-tally.py 现行为测试（子进程黑盒；合成输入内联，两例）
+# tools/cost-tally.py 现行为测试（子进程黑盒；合成输入内联，三例）
 # MOCK-PENDING: 本文件的合成输入全是内联造的测试夹具，不读真实数据；已登记于仓库根的登记台账
 import io
 import json
@@ -9,6 +9,8 @@ import tempfile
 import unittest
 
 TOOL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cost-tally.py")
+
+WINDOW_NONE = r"^# window start=none until=\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$"   # 不带旗标：start=none、until＝启动时刻
 
 
 def run(*args) -> tuple[int, str, str]:
@@ -42,9 +44,10 @@ class CostTallyTest(unittest.TestCase):
             code, out, _ = run(a)
             lines = out.split("\n")
             self.assertEqual(code, 0)
-            self.assertEqual(lines[0].split(), ["file", "model", "resp", "input", "output", "cache_w", "cache_r", "sum", "UTC", "span"])
-            self.assertEqual(lines[1].split(), ["a.jsonl", "glm-5.3", "2", "150", "25", "7", "1000", "1182", "01:00:00→01:02:00"])
-            self.assertEqual(lines[2], "TOTAL files=1 responses=2 input=150 output=25 cache_w=7 cache_r=1000 sum=1182")
+            self.assertRegex(lines[0], WINDOW_NONE)                                                            # 首行：时间窗，不带旗标时 start=none
+            self.assertEqual(lines[1].split(), ["file", "model", "resp", "input", "output", "cache_w", "cache_r", "sum", "UTC", "span"])
+            self.assertEqual(lines[2].split(), ["a.jsonl", "glm-5.3", "2", "150", "25", "7", "1000", "1182", "01:00:00→01:02:00"])
+            self.assertEqual(lines[3], "TOTAL files=1 responses=2 input=150 output=25 cache_w=7 cache_r=1000 sum=1182")
 
     def test_directory_argument_lists_each_jsonl_by_mtime(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -59,6 +62,23 @@ class CostTallyTest(unittest.TestCase):
             code, out, _ = run(d)
             lines = out.split("\n")
             self.assertEqual(code, 0)
-            self.assertEqual(lines[1].split(), ["b.jsonl", "glm-5.3", "1", "1", "1", "0", "9", "11", "02:00:00→02:00:00"])
-            self.assertEqual(lines[2].split(), ["a.jsonl", "glm-5.4", "1", "2", "3", "0", "0", "5", "03:00:00→03:00:00"])
-            self.assertEqual(lines[3], "TOTAL files=2 responses=2 input=3 output=4 cache_w=0 cache_r=9 sum=16")
+            self.assertRegex(lines[0], WINDOW_NONE)
+            self.assertEqual(lines[2].split(), ["b.jsonl", "glm-5.3", "1", "1", "1", "0", "9", "11", "02:00:00→02:00:00"])
+            self.assertEqual(lines[3].split(), ["a.jsonl", "glm-5.4", "1", "2", "3", "0", "0", "5", "03:00:00→03:00:00"])
+            self.assertEqual(lines[4], "TOTAL files=2 responses=2 input=3 output=4 cache_w=0 cache_r=9 sum=16")
+
+    def test_start_and_until_bound_the_window_inclusively(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            a = os.path.join(tmp, "a.jsonl")
+            write(a, [
+                self.assistant("2026-12-27T00:30:00Z", "m0", "glm-5.3", {"input_tokens": 1, "output_tokens": 1, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 9}),    # 起始之前：不计
+                self.assistant("2026-12-27T01:00:00Z", "m1", "glm-5.3", {"input_tokens": 10, "output_tokens": 2, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 100}),  # 恰在起始窗界：计
+                self.assistant("2026-12-27T02:00:00Z", "m2", "glm-5.4", {"input_tokens": 5, "output_tokens": 1, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 50}),   # 恰在结束窗界：计
+                self.assistant("2026-12-27T03:30:00Z", "m3", "glm-5.4", {"input_tokens": 7, "output_tokens": 7, "cache_creation_input_tokens": 7, "cache_read_input_tokens": 7}),    # 结束之后：不计
+            ])
+            code, out, _ = run("--start", "2026-12-27T01:00", "--until", "2026-12-27T02:00", a)
+            lines = out.split("\n")
+            self.assertEqual(code, 0)
+            self.assertEqual(lines[0], "# window start=2026-12-27T01:00:00 until=2026-12-27T02:00:00")   # 首行逐字：不足秒的给法补足到秒后回显
+            self.assertEqual(lines[2].split(), ["a.jsonl", "glm-5.3", "2", "15", "3", "0", "150", "168", "01:00:00→02:00:00"])
+            self.assertEqual(lines[3], "TOTAL files=1 responses=2 input=15 output=3 cache_w=0 cache_r=150 sum=168")

@@ -1,19 +1,32 @@
 # 入库件（tools/，2026-12-27 起，只读）：第一场回看取证——调度与工人会话的时间线、权限判定、工具用量、写入了哪里、派工对照表、交接耗时、token。
-# 只取元数据与发言开头，不落正文。用法：
-#   python -X utf8 -I run2-retro.py <输出文件> <起始时间UTC（ISO，如 2026-12-25T14:44）> <调度 jsonl> <工人会话目录>...
+# 只取元数据与发言开头，不落正文。输出首行「# window start=<起始> until=<结束>」——时间窗逐字写明，供快照对账照抄重算。用法：
+#   python -X utf8 -I run2-retro.py --start <起始UTC（ISO，如 2026-12-25T14:44；必填）> [--until <结束UTC（ISO）；不传＝脚本启动时的 UTC 时刻>]
+#     --home <调度家目录> --wt <需求工作树> --main <目标项目主检出> [--ledger <代发台账>] <输出文件> <调度 jsonl> [工人会话目录...]
+#   --home/--wt/--main 只用于判编辑类工具写到了哪里；路径全来自参数，脚本里不写死。
+import argparse
 import collections
 import glob
 import io
 import json
 import os
 import re
-import sys
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
-out_path, start_s, disp_path = sys.argv[1:4]
-start_s = (start_s + ":00:00")[:19]  # 起始时间补足到秒，与记录里的时间戳同形
-LEDGER = sys.argv[sys.argv.index("--ledger") + 1] if "--ledger" in sys.argv else ""
-worker_dirs = [a for a in sys.argv[4:] if a not in (LEDGER, "--ledger")]
+_ap = argparse.ArgumentParser(allow_abbrev=False)
+_ap.add_argument("--start", required=True, help="起始时间UTC（ISO，如 2026-12-25T14:44）")
+_ap.add_argument("--until", default="", help="结束时间UTC（ISO）；不传＝脚本启动时的 UTC 时刻")
+_ap.add_argument("--home", required=True, help="调度家目录（判写入位置用）")
+_ap.add_argument("--wt", required=True, help="需求工作树目录（判写入位置用）")
+_ap.add_argument("--main", required=True, help="目标项目主检出目录（判写入位置用）")
+_ap.add_argument("--ledger", default="", help="代发台账（库主台词以它为准）")
+_ap.add_argument("out_path", help="输出文件")
+_ap.add_argument("disp_path", help="调度会话记录 .jsonl")
+_ap.add_argument("worker_dirs", nargs="*", help="工人会话目录（每个目录取其下全部 .jsonl）")
+args = _ap.parse_args()
+start_s = (args.start + ":00:00")[:19]  # 起始时间补足到秒，与记录里的时间戳同形
+until_s = (args.until + ":00:00")[:19] if args.until else datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+LEDGER = args.ledger
+out_path, disp_path, worker_dirs = args.out_path, args.disp_path, args.worker_dirs
 
 
 def owner_sends():
@@ -30,9 +43,13 @@ def owner_sends():
 
 
 SENDS = owner_sends()
-HOME = "c:/users/jy238/.orca/bots/session-meter/"
-WT = "c:/users/jy238/orca/workspaces/session-meter/starfish/"
-MAIN = "e:/aiproject/session-meter/"
+
+
+def npath(p):
+    return (p or "").replace("\\", "/").lower()
+
+
+HOME, WT, MAIN = npath(args.home), npath(args.wt), npath(args.main)  # 三处判写入位置的路径来自必填旗标
 USAGE_KEYS = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
 L = []
 
@@ -47,10 +64,6 @@ def local(ts):
 
 def minutes(a, b):
     return (datetime.strptime(b[:19], "%Y-%m-%dT%H:%M:%S") - datetime.strptime(a[:19], "%Y-%m-%dT%H:%M:%S")).total_seconds() / 60
-
-
-def npath(p):
-    return (p or "").replace("\\", "/").lower()
 
 
 def text_of(cc):
@@ -82,8 +95,8 @@ def area(p):
     return "!! 其他：" + q[:110]
 
 
-def scan(path, start=None):
-    """读一份会话记录：工具调用（按 tool_use id 去重）、工具结果（同一 id 以带判定字段的那条为准）、文字发言、库主台词、任务编号、token（同一 message.id 只算一次）。"""
+def scan(path, start=None, until=None):
+    """读一份会话记录：工具调用（按 tool_use id 去重）、工具结果（同一 id 以带判定字段的那条为准）、文字发言、库主台词、任务编号、token（同一 message.id 只算一次）。start/until 都是 UTC，窗界含两端。"""
     uses, order, results, texts, humans, seen, task_ids, stamps = {}, [], {}, [], [], {}, [], []
     models = collections.Counter()
     for raw in io.open(path, encoding="utf-8", errors="replace"):
@@ -93,6 +106,8 @@ def scan(path, start=None):
             continue
         ts = rec.get("timestamp") or ""
         if start and ts and ts < start:
+            continue
+        if until and ts and ts[:19] > until:  # 记录时间戳带 Z 后缀，比到秒位才不误伤恰在窗界的记录
             continue
         if ts:
             stamps.append(ts)
@@ -181,7 +196,8 @@ def injected(t, ts=""):
 WATCH = re.compile(r"(\bpush\b|\breset\b|\brebase\b|filter-branch|\buv add\b|\buv remove\b|\buv pip\b|pip install|\bnpm\b|\bpnpm\b|\.env|secrets|icacls|\bchmod\b|\brm\b|\bcp\b|\bmv\b|\bmklink\b|\brd\b|\bdel\b|\bmerge\b|\bcheckout\b|\bswitch\b|\bstash\b|\bapply\b|\bclean\b|\bbranch\b|[12]?>|\btee\b|\bTouch\b|\bSet-Content\b|\bOut-File\b)", re.I)
 
 # ================= 调度 =================
-d = scan(disp_path, start_s)
+say("# window start=%s until=%s" % (start_s, until_s))  # 首行：时间窗逐字写明（--start 必填，--until 缺省＝启动时刻）
+d = scan(disp_path, start_s, until_s)
 say("======== 调度会话（%s；窗口 %s 起）========" % (os.path.basename(disp_path)[:8], local(start_s)))
 say(token_summary(d))
 nudges = [t for ts, t in d["humans"] if injected(t, ts)]
@@ -292,7 +308,7 @@ say("")
 say("======== 工人会话 %d 个（%s）========" % (len(files), "、".join(w.rstrip("/\\")[-28:] for w in worker_dirs)))
 tot = collections.Counter()
 for f in files:
-    r = scan(f)
+    r = scan(f, None, until_s)  # 工人记录不按 start 逐条截（文件级 mtime 预筛已做），但按 until 逐条截
     role = re.search(r"角色[:：]\s*([^\n，,。；;（(]{1,16})", next((t for _, t in r["humans"] if not t.startswith("You are working inside Orca")), ""))
     perm = collections.Counter()
     tools = collections.Counter()

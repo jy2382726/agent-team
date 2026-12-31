@@ -68,7 +68,7 @@ python -X utf8 -I -B -m unittest discover -s tools/tests -p "test_*.py"
 
 | 测试文件 | 钉的是什么 |
 |---|---|
-| `tools/tests/test_run2_retro.py` | `run2-retro.py` 的现行为：起始时间窗内的响应与 token、派工对照表、权限判定、编辑类工具写入位置、工人合计；库主台词与代发台账的配对；不给台账时按段落判；`--start`/`--until`/`--home`/`--wt`/`--main` 参数形态（缺必填旗标退非零、旧位置形态拒收）与输出首行时间窗、窗界含两端（五例）。**工人参数是会话目录**（每个目录取其下全部 `*.jsonl`），不是单个记录文件——上面那张表 run2-retro 一行写的「工人会话记录」应读作「工人会话目录」 |
+| `tools/tests/test_run2_retro.py` | `run2-retro.py` 的现行为：起始时间窗内的响应与 token、派工对照表、权限判定、编辑类工具写入位置、工人合计；库主台词与代发台账的配对；不给台账时按段落判；`--start`/`--until`/`--home`/`--wt`/`--main` 参数形态（缺必填旗标退非零、旧位置形态拒收）与输出首行时间窗、窗界含两端（五例）。**工人参数是会话目录**（每个目录取其下全部 `*.jsonl`），不是单个记录文件 |
 | `tools/tests/test_cost_tally.py` | `cost-tally.py` 的现行为：同一 message id 的多行只算一次（取后一行）、坏行跳过、传目录时按修改时间逐份列一行；`--start`/`--until` 时间窗（窗界含两端）与输出首行（三例） |
 | `tools/tests/test_watch_chat.py` | `watch-chat.py`：五类退出原因各一例、读取失败的四种给法与连续六次才退、源程序不存在算读取失败、输出文件的目录不存在开跑前退 5、无参数退 5。用假轮询源，不调真 Orca |
 | `tools/tests/test_send_log.py` | `send-log.py`：三态流转、按最新一条 `record` 判、按内容认不按路径认、用法错退 3、台账行损坏报错带行号、没 `record` 不给补回执、读不了的台词文件不记 |

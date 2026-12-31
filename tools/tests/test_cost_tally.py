@@ -1,4 +1,4 @@
-# tools/cost-tally.py 现行为测试（子进程黑盒；合成输入内联，三例）
+# tools/cost-tally.py 现行为测试（子进程黑盒；合成输入内联，五例）
 # MOCK-PENDING: 本文件的合成输入全是内联造的测试夹具，不读真实数据；已登记于仓库根的登记台账
 import io
 import json
@@ -82,3 +82,35 @@ class CostTallyTest(unittest.TestCase):
             self.assertEqual(lines[0], "# window start=2026-12-27T01:00:00 until=2026-12-27T02:00:00")   # 首行逐字：不足秒的给法补足到秒后回显
             self.assertEqual(lines[2].split(), ["a.jsonl", "glm-5.3", "2", "15", "3", "0", "150", "168", "01:00:00→02:00:00"])
             self.assertEqual(lines[3], "TOTAL files=1 responses=2 input=15 output=3 cache_w=0 cache_r=150 sum=168")
+
+    def test_post_window_only_file_is_not_listed_or_counted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = os.path.join(tmp, "logs")
+            os.mkdir(d)
+            a, b, c = (os.path.join(d, n) for n in ("a-old.jsonl", "b-new.jsonl", "c-pre.jsonl"))
+            write(a, [self.assistant("2026-12-27T01:30:00Z", "m1", "glm-5.3", {"input_tokens": 10, "output_tokens": 2, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 100})])   # 窗内
+            write(b, [self.assistant("2026-12-27T03:30:00Z", "n1", "glm-5.4", {"input_tokens": 20, "output_tokens": 6, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 200})])   # 全部窗后：不列、不计 files
+            write(c, [self.assistant("2026-12-27T00:30:00Z", "p1", "glm-5.3", {"input_tokens": 1, "output_tokens": 1, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 9})])      # 全部窗前：照旧列出（勿扩）
+            code, out, _ = run("--start", "2026-12-27T01:00", "--until", "2026-12-27T02:00", d)
+            lines = out.split("\n")
+            self.assertEqual(code, 0)
+            self.assertEqual(lines[0], "# window start=2026-12-27T01:00:00 until=2026-12-27T02:00:00")
+            rows = [ln for ln in lines if ln.startswith(("a-old", "b-new", "c-pre"))]
+            self.assertEqual([r.split()[0] for r in rows], ["a-old.js", "c-pre.js"])      # b-new 不列；c-pre 照列（mtime 序 a→c）
+            self.assertEqual(lines[4], "TOTAL files=2 responses=1 input=10 output=2 cache_w=0 cache_r=100 sum=112")       # b-new 不计入 TOTAL
+            self.assertFalse([ln for ln in lines if ln.startswith("b-new")])
+
+    def test_invalid_start_or_until_is_a_usage_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            a = os.path.join(tmp, "a.jsonl")
+            write(a, [self.assistant("2026-12-27T01:00:00Z", "m1", "glm-5.3", {"input_tokens": 10, "output_tokens": 2, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 100})])
+            code, out, err = run("--start", "2026-13-01T00:00:00", a)                     # 月份数值非法：退 2、可读报错、无栈
+            self.assertEqual(code, 2)
+            self.assertEqual(out, "")
+            self.assertIn("--start", err)
+            self.assertIn("UTC ISO", err)
+            self.assertNotIn("Traceback", err)
+            code, _, err = run("--until", "2026-02-30T00:00:00", a)                       # 日期数值非法：同样退 2
+            self.assertEqual(code, 2)
+            self.assertIn("--until", err)
+            self.assertNotIn("Traceback", err)

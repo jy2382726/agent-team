@@ -12,9 +12,19 @@ import os
 import re
 from datetime import datetime, timedelta, timezone
 
+
+def _moment(s):
+    s = (s + ":00:00")[:19]  # 不足秒的给法补足到秒（如 2026-12-25T14:44），与记录里的时间戳同形
+    try:
+        datetime.strptime(s, "%Y-%m-%dT%H:%M:%S")
+    except ValueError:
+        raise argparse.ArgumentTypeError("不是 UTC ISO 时刻（形如 2026-12-25T14:44 或 2026-12-25T14:44:30）：%s" % s)
+    return s
+
+
 _ap = argparse.ArgumentParser(allow_abbrev=False)
-_ap.add_argument("--start", required=True, help="起始时间UTC（ISO，如 2026-12-25T14:44）")
-_ap.add_argument("--until", default="", help="结束时间UTC（ISO）；不传＝脚本启动时的 UTC 时刻")
+_ap.add_argument("--start", required=True, type=_moment, help="起始时间UTC（ISO，如 2026-12-25T14:44）")
+_ap.add_argument("--until", default=None, type=_moment, help="结束时间UTC（ISO）；不传＝脚本启动时的 UTC 时刻")
 _ap.add_argument("--home", required=True, help="调度家目录（判写入位置用）")
 _ap.add_argument("--wt", required=True, help="需求工作树目录（判写入位置用）")
 _ap.add_argument("--main", required=True, help="目标项目主检出目录（判写入位置用）")
@@ -23,8 +33,8 @@ _ap.add_argument("out_path", help="输出文件")
 _ap.add_argument("disp_path", help="调度会话记录 .jsonl")
 _ap.add_argument("worker_dirs", nargs="*", help="工人会话目录（每个目录取其下全部 .jsonl）")
 args = _ap.parse_args()
-start_s = (args.start + ":00:00")[:19]  # 起始时间补足到秒，与记录里的时间戳同形
-until_s = (args.until + ":00:00")[:19] if args.until else datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+start_s = args.start  # _moment 已补足到秒并校验过
+until_s = args.until or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
 LEDGER = args.ledger
 out_path, disp_path, worker_dirs = args.out_path, args.disp_path, args.worker_dirs
 
@@ -49,7 +59,12 @@ def npath(p):
     return (p or "").replace("\\", "/").lower()
 
 
-HOME, WT, MAIN = npath(args.home), npath(args.wt), npath(args.main)  # 三处判写入位置的路径来自必填旗标
+def _dirflag(s):
+    v = npath(s)
+    return v if v.endswith("/") else v + "/"  # 补尾分隔符：值不带时不让兄弟目录（如 …/wt 与 …/wt-sibling/）并进同一分类
+
+
+HOME, WT, MAIN = _dirflag(args.home), _dirflag(args.wt), _dirflag(args.main)  # 三处判写入位置的路径来自必填旗标（带不带尾分隔符均可）
 USAGE_KEYS = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
 L = []
 
@@ -93,6 +108,25 @@ def area(p):
     if "appdata/local/temp" in q or q.startswith("/tmp/"):
         return "临时目录"
     return "!! 其他：" + q[:110]
+
+
+def window_state(path, start=None, until=None):
+    """只扫时间戳：有没有落窗内的记录、有没有晚于 until 的记录——窗内零命中且含窗后记录的会话文件不列不计数
+    （同窗重算时目录里多出的窗后新会话不并进快照对账；全是窗前记录的文件不在此列、照旧列出）。"""
+    after = False
+    for raw in io.open(path, encoding="utf-8", errors="replace"):
+        try:
+            ts = json.loads(raw).get("timestamp") or ""
+        except ValueError:
+            continue
+        if start and ts and ts < start:
+            continue
+        if until and ts and ts[:19] > until:
+            after = True
+            continue
+        if ts:
+            return True, True
+    return False, after
 
 
 def scan(path, start=None, until=None):
@@ -303,6 +337,7 @@ files = []
 for wd in worker_dirs:
     files += sorted(glob.glob(os.path.join(wd, "*.jsonl")), key=os.path.getmtime)
 files = [f for f in files if datetime.fromtimestamp(os.path.getmtime(f)).strftime("%Y-%m-%dT%H:%M:%S") + "Z" >= start_s]
+files = [f for f in files if window_state(f, start_s, until_s) != (False, True)]  # 窗内零命中且有窗后记录的剔除；全窗前记录的照旧列出
 task_no = {x["task"]: "%s %s" % (x["no"], x["label"]) for x in dispatches if x["task"]}
 say("")
 say("======== 工人会话 %d 个（%s）========" % (len(files), "、".join(w.rstrip("/\\")[-28:] for w in worker_dirs)))

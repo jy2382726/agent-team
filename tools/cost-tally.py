@@ -3,6 +3,7 @@
 # 输出首行「# window start=<值或none> until=<值>」——不带 --start 时 start=none；--until 不传＝脚本启动时的 UTC 时刻。
 # 用法：python -X utf8 -I cost-tally.py [--start <起始UTC（ISO）；不传＝不限起始>] [--until <结束UTC（ISO）>] <会话记录.jsonl | 项目目录> [...]
 #   传目录时汇总目录下全部 .jsonl，并逐份列一行；给了时间窗就只计窗内记录（窗界含两端）
+#   行序（2027-01-01 起）＝窗内首条记录的时刻、再按文件名——不按文件修改时间（续派会让它变新，同窗重算的行序会跟着变）
 import argparse
 import glob
 import io
@@ -52,6 +53,7 @@ def tally(path, start_s="", until_s=""):
         **tot,
         "sum": sum(tot.values()),
         "first": (first_ts or "")[11:19],
+        "first_full": first_ts or "",
         "last": (last_ts or "")[11:19],
     }
 
@@ -103,8 +105,9 @@ for k in usage_keys:
     grand[k] = 0
 print("# window start=%s until=%s" % (start_s or "none", until_s))
 print("%-9s %-16s %5s %11s %11s %11s %11s %12s  %s" % ("file", "model", "resp", "input", "output", "cache_w", "cache_r", "sum", "UTC span"))
-for t in targets:
-    r = tally(t, start_s, until_s)
+rows = [tally(t, start_s, until_s) for t in targets]
+rows.sort(key=lambda r: (r["first_full"], r["file"]))  # 行序跟窗内首条记录的时刻走、再按文件名——不按修改时间
+for r in rows:
     print("%-9s %-16s %5d %11d %11d %11d %11d %12d  %s→%s" % (r["file"], r["model"], r["responses"], r["input_tokens"], r["output_tokens"], r["cache_creation_input_tokens"], r["cache_read_input_tokens"], r["sum"], r["first"], r["last"]))
     grand["responses"] += r["responses"]
     grand["sum"] += r["sum"]

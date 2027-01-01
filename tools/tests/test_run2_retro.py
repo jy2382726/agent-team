@@ -1,4 +1,4 @@
-# tools/run2-retro.py 现行为测试（子进程黑盒；合成输入内联，九例）
+# tools/run2-retro.py 现行为测试（子进程黑盒；合成输入内联，九例＋2027-01-01 场三回看批六例）
 # MOCK-PENDING: 本文件的合成输入全是内联造的测试夹具，不读真实数据；已登记于仓库根的登记台账
 import io
 import json
@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timezone
 
 TOOL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "run2-retro.py")
 
@@ -293,3 +294,119 @@ class Run2RetroTest(unittest.TestCase):
                              "发言里库主台词 1 条（另有 Orca 自动插入的提醒／工人回执／技能清单 1 条）、调度文字发言 0 段、工具调用 0 次")
             i = lines.index("--- 时间线：库主台词与调度文字发言（每段取开头；Orca 自动插入的不列）---")
             self.assertEqual(lines[i + 1], "  12-27 10:00:40 库主：请按计划继续，测试只用标准库。")
+
+    # ---- 2027-01-01 场三回看批（任务卡/2027-01-01-受控并行试验-场三回看.md 发现 3、4、5 与 C3-1 的 M6）----
+
+    def _epoch(self, iso):
+        return datetime.strptime(iso, "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc).timestamp()
+
+    def worker_records(self, ts, tid, mid):
+        return [human(ts, "角色：实施。Your task ID is: task_%s" % mid),
+                tool_use(ts.replace("00Z", "10Z"), tid, "Read", {"file_path": "plan.md"}, mid),
+                result(ts.replace("00Z", "15Z"), tid, "ok", {"decision": "accept"})]
+
+    def test_worker_blocks_are_ordered_by_first_in_window_stamp_not_mtime(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            disp, outfile, wdir = (os.path.join(tmp, n) for n in ("dispatch.jsonl", "out.txt", "workers"))
+            os.mkdir(wdir)
+            write(disp, [text_only("2026-12-25T14:45:00Z", "窗内发言。", "m1")])
+            late, early = os.path.join(wdir, "w-late.jsonl"), os.path.join(wdir, "w-early.jsonl")
+            write(late, self.worker_records("2026-12-25T14:50:00Z", "l1", "wl"))    # 记录晚、改得早
+            write(early, self.worker_records("2026-12-25T14:46:00Z", "e1", "we"))   # 记录早、改得晚（像被续派过）
+            os.utime(late, (self._epoch("2026-12-25T14:50:00"),) * 2)
+            os.utime(early, (self._epoch("2026-12-25T23:00:00"),) * 2)
+            code, out_text, _ = run(outfile, *flags(tmp, until="2026-12-26T00:00:00"), disp, wdir)
+            self.assertEqual(code, 0)
+            lines = out_text.split("\n")
+            order = [ln[3:11] for ln in lines if ln.startswith("-- w-")]
+            self.assertEqual(order, ["w-early.", "w-late.j"])      # 块序跟窗内首条记录的时刻走，不跟修改时间走（同窗重算逐行可比）
+
+    def test_explicit_single_file_input_is_included_without_mtime_prefilter(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            disp, outfile, wdir, single = (os.path.join(tmp, n) for n in ("dispatch.jsonl", "out.txt", "workers", "177a8eed-main.jsonl"))
+            os.mkdir(wdir)
+            write(disp, [text_only("2026-12-25T14:45:00Z", "窗内发言。", "m1")])
+            write(os.path.join(wdir, "w-aaaaaa.jsonl"), self.worker_records("2026-12-25T14:50:00Z", "a1", "wa"))
+            write(single, self.worker_records("2026-12-25T14:52:00Z", "s1", "ws"))   # 主检出目录下的单个会话文件：点名给的就收
+            os.utime(single, (self._epoch("2026-12-20T00:00:00"),) * 2)             # 修改时间早于窗口起点也不剔除（点名文件不做 mtime 预筛）
+            code, out_text, _ = run(outfile, *flags(tmp, until="2026-12-26T00:00:00"), disp, wdir, single)
+            self.assertEqual(code, 0)
+            lines = out_text.split("\n")
+            self.assertTrue(line_starting(lines, "======== 工人会话").startswith("======== 工人会话 2 个（"))
+            self.assertIn("承担派活：task_ws", line_starting(lines, "-- 177a8eed"))
+            self.assertEqual(line_starting(lines, "工人合计："), "工人合计：响应 2 次；token 230（缓存读取 200，输入 20，输出 10）")
+
+    def test_directory_file_last_written_before_start_is_skipped_by_utc_mtime(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            disp, outfile, wdir = (os.path.join(tmp, n) for n in ("dispatch.jsonl", "out.txt", "workers"))
+            os.mkdir(wdir)
+            write(disp, [text_only("2026-12-31T20:40:00Z", "窗内发言。", "m1")])
+            old = os.path.join(wdir, "w-oldjsonl.jsonl")
+            write(old, self.worker_records("2026-12-31T13:00:00Z", "o1", "wo"))     # 记录全在窗口起点（20:37:10Z）之前 7 个多小时
+            os.utime(old, (self._epoch("2026-12-31T13:00:00"),) * 2)                # 修改时间同上：本地时间写作 21:00——旧写法把本地时间当 UTC 比，会把它当窗内文件收进来
+            code, out_text, _ = run(outfile, *flags(tmp, start="2026-12-31T20:37:10", until="2026-12-31T21:00:00"), disp, wdir)
+            self.assertEqual(code, 0)
+            lines = out_text.split("\n")
+            self.assertTrue(line_starting(lines, "======== 工人会话").startswith("======== 工人会话 0 个（"))
+            self.assertEqual(line_starting(lines, "工人合计："), "工人合计：响应 0 次；token 0（缓存读取 0，输入 0，输出 0）")
+
+    def test_worker_receipt_body_is_not_owner_speech(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            disp, outfile = os.path.join(tmp, "dispatch.jsonl"), os.path.join(tmp, "out.txt")
+            receipt = ("──── From: structworker_4034f5a1 (worker_done) ────\nSubject: 收尾完成：合并 4749ff0\n\n"
+                       "四元组：\n- 主张：收尾完成\n- 证据：日志两份\n\n[Payload: {\"taskId\":\"task_e0f5\",\"outcome\":\"succeeded\"}]")
+            write(disp, [
+                human("2026-12-31T23:04:00Z", receipt),                                       # 工人回执：头、正文、载荷都不是库主的话
+                human("2026-12-31T23:05:00Z", "[Orca: 自动提醒]\n\n──── From: structworker_5cf8 (worker_done) ────\nSubject: 审查回票\n\n### Spec Compliance\n✅ 逐字核对通过"),
+                human("2026-12-31T23:10:00Z", "停点③答复：\n\n一、验收通过。"),              # 库主本人的话（没有台账时按段落认）
+            ])
+            code, out_text, _ = run(outfile, *flags(tmp, start="2026-12-31T23:00:00", until="2026-12-31T23:30:00"), disp)
+            self.assertEqual(code, 0)
+            lines = out_text.split("\n")
+            self.assertEqual(line_starting(lines, "发言里库主台词"),
+                             "发言里库主台词 1 条（另有 Orca 自动插入的提醒／工人回执／技能清单 2 条）、调度文字发言 0 段、工具调用 0 次")
+            i = lines.index("--- 时间线：库主台词与调度文字发言（每段取开头；Orca 自动插入的不列）---")
+            self.assertEqual(lines[i + 1], "  01-01 07:10:00 库主：停点③答复： 一、验收通过。")
+
+    def test_owner_speech_pairs_with_the_jsonl_send_ledger(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            disp, outfile, ledger, speech = (os.path.join(tmp, n) for n in ("dispatch.jsonl", "out.txt", "send-log.jsonl", "c32-send-07.txt"))
+            with io.open(speech, "w", encoding="utf-8", newline="\n") as f:
+                f.write("停点③答复：\n\n一、验收通过——集成分支 @ 5f14633。\n")
+            with io.open(ledger, "w", encoding="utf-8", newline="\n") as f:      # tools/send-log.py 的新格式：一行一个 JSON 对象，台词在 file 指的文件里
+                f.write(json.dumps({"kind": "record", "time": "2026-12-31T22:51:32Z", "chat": "c1", "file": speech, "sha256": "a"}, ensure_ascii=False) + "\n")
+                f.write(json.dumps({"kind": "receipt", "time": "2026-12-31T22:51:33Z", "sha256": "a"}, ensure_ascii=False) + "\n")
+            write(disp, [
+                human("2026-12-31T22:51:33Z", "停点③答复：\n\n一、验收通过——集成分支 @ 5f14633。"),   # 台账里有（文本对、时间差不到 2 分钟）
+                human("2026-12-31T23:20:00Z", "停点③答复：\n\n一、验收通过——集成分支 @ 5f14633。"),   # 文本对、时间差半小时 → 不算（工人回执引用库主原话的情形）
+            ])
+            code, out_text, _ = run(outfile, *flags(tmp, start="2026-12-31T22:50:00", until="2026-12-31T23:30:00"), disp, "--ledger", ledger)
+            self.assertEqual(code, 0)
+            self.assertEqual(line_starting(out_text.split("\n"), "发言里库主台词"),
+                             "发言里库主台词 1 条（另有 Orca 自动插入的提醒／工人回执／技能清单 1 条）、调度文字发言 0 段、工具调用 0 次")
+
+    def test_project_paths_come_from_flags_not_hard_coding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = os.path.join(tmp, ".claude", "projects", "P--mock")
+            os.makedirs(proj)
+            fwd = tmp.replace("\\", "/")
+            disp, outfile, wdir, main = os.path.join(proj, "d1sp.jsonl"), os.path.join(tmp, "out.txt"), os.path.join(tmp, "wt"), os.path.join(tmp, "main")
+            os.mkdir(wdir)
+            write(disp, [
+                tool_use("2026-12-25T14:45:00Z", "t1", "Edit", {"file_path": fwd + "/.claude/notes.md", "old_string": "a", "new_string": "b"}, "m1"),
+                result("2026-12-25T14:45:05Z", "t1", "ok", {"decision": "accept"}),
+                tool_use("2026-12-25T14:46:00Z", "t2", "Bash", {"command": "git -C %s/main log --oneline -3 > x.txt" % fwd}, "m2"),   # 只读 git＋重定向：碰的是 --main 指的项目 → 过目
+                result("2026-12-25T14:46:05Z", "t2", "ok", {"decision": "accept"}),
+            ])
+            write(os.path.join(wdir, "w-aaaaaa.jsonl"), [
+                human("2026-12-25T14:50:00Z", "角色：实施。Your task ID is: task_abc123"),
+                tool_use("2026-12-25T14:50:10Z", "u1", "Bash", {"command": "cd %s/wt && ls" % fwd}, "w1"),           # 工人碰的是 --wt 指的工作树 → 过目
+                result("2026-12-25T14:50:15Z", "u1", "ok", {"decision": "accept"}),
+            ])
+            code, out_text, _ = run(outfile, "--start", "2026-12-25T14:44", "--until", "2026-12-26T00:00:00",
+                                    "--home", fwd + "/home/", "--wt", fwd + "/wt/", "--main", fwd + "/main/", disp, wdir)
+            self.assertEqual(code, 0)
+            lines = out_text.split("\n")
+            self.assertEqual(line_starting(lines, "编辑类工具写入位置："), "编辑类工具写入位置：Claude 用户目录（自动记忆等）×1")   # Claude 目录按调度记录的位置推，不写死用户名
+            self.assertEqual(line_starting(lines, "值得过目的 shell 命令"), "值得过目的 shell 命令 1 条（含写动词、重定向或碰仓库的；只读对照已滤）：")
+            self.assertEqual(line_starting(lines, "   值得过目的 shell"), "   值得过目的 shell 1 条：")

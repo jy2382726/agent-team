@@ -1,8 +1,11 @@
 # 入库件（tools/，2026-12-27 起，只读）：第一场回看取证——调度与工人会话的时间线、权限判定、工具用量、写入了哪里、派工对照表、交接耗时、token。
 # 只取元数据与发言开头，不落正文。输出首行「# window start=<起始> until=<结束>」——时间窗逐字写明，供快照对账照抄重算。用法：
 #   python -X utf8 -I run2-retro.py --start <起始UTC（ISO，如 2026-12-25T14:44；必填）> [--until <结束UTC（ISO）；不传＝脚本启动时的 UTC 时刻>]
-#     --home <调度家目录> --wt <需求工作树> --main <目标项目主检出> [--ledger <代发台账>] <输出文件> <调度 jsonl> [工人会话目录...]
-#   --home/--wt/--main 只用于判编辑类工具写到了哪里；路径全来自参数，脚本里不写死。
+#     --home <调度家目录> --wt <需求工作树> --main <目标项目主检出> [--ledger <代发台账>] <输出文件> <调度 jsonl> [工人会话目录或单个 .jsonl...]
+#   --home/--wt/--main 用于判编辑类工具写到了哪里、哪些 shell 命令碰了目标仓库；Claude 用户目录按调度记录的位置往上三层推；路径全来自参数，脚本里不写死。
+#   --ledger 认两种台账：tools/send-log.py 的新格式（一行一个 JSON 对象，台词在 record 行 file 指的文件里）与旧的文本台账；给了就以它认库主台词。
+#   工人位给目录时取其下最后写入时刻（UTC）不早于窗口起点的 .jsonl；点名的单个文件不做这道预筛。
+#   行序（2027-01-01 起）：工人块按窗内首条记录的时刻排、再按文件名——不按文件修改时间（续派会让它变新，同窗重算的块序会跟着变）；工人记录与调度记录同口径，按 start 与 until 逐条截。
 import argparse
 import collections
 import glob
@@ -41,11 +44,24 @@ out_path, disp_path, worker_dirs = args.out_path, args.disp_path, args.worker_di
 
 def owner_sends():
     """代发台账里每条「发送」的时间与开头原文——库主台词以它为准（会话记录里库主的话与 Orca 提醒合在同一条消息里，字段上分不出来；
-    工人回执又会引用库主原话，所以还要对时间：记录时间与台账时间相差不到 2 分钟才算）。"""
+    工人回执又会引用库主原话，所以还要对时间：记录时间与台账时间相差不到 2 分钟才算）。认两种台账——见文件头部。"""
     out = []
     if LEDGER:
         for ln in io.open(LEDGER, encoding="utf-8"):
-            if "] 发送｜" in ln and "开头：" in ln:
+            ln = ln.strip()
+            if ln.startswith("{"):  # tools/send-log.py 的新格式：record 行的 file 指台词文件，开头原文从那里读；receipt 行不是发送
+                try:
+                    row = json.loads(ln)
+                except ValueError:
+                    continue
+                if not isinstance(row, dict) or row.get("kind") != "record":
+                    continue
+                try:
+                    head = re.sub(r"\s+", " ", io.open(row["file"], encoding="utf-8").read()).strip()[:16]
+                except (KeyError, OSError, UnicodeDecodeError):
+                    continue  # 台词文件读不到（挪走或删了）：这条对不上，靠时间也认不出
+                out.append(((row.get("time") or "")[:19], head))
+            elif "] 发送｜" in ln and "开头：" in ln:
                 stamp = ln.split("]", 1)[0][1:]
                 utc = (datetime.strptime(stamp, "%Y-%m-%d %H:%M:%S") - timedelta(hours=8)).strftime("%Y-%m-%dT%H:%M:%S")
                 out.append((utc, re.sub(r"\s+", " ", ln.split("开头：", 1)[1]).strip()[:16]))
@@ -65,6 +81,18 @@ def _dirflag(s):
 
 
 HOME, WT, MAIN = _dirflag(args.home), _dirflag(args.wt), _dirflag(args.main)  # 三处判写入位置的路径来自必填旗标（带不带尾分隔符均可）
+MAIN_NAKED, WT_NAKED = MAIN.rstrip("/"), WT.rstrip("/")  # 判 shell 命令碰没碰目标仓库用（命令里常不带尾分隔符）
+
+
+def _claude_dir(p):
+    """调度记录在 <Claude 用户目录>/projects/<项目目录>/x.jsonl：认这个形状才往上取三层；不是这个形状就给一个匹配不到任何路径的值。"""
+    a = npath(os.path.abspath(p)).split("/")
+    if len(a) >= 4 and a[-3] == "projects" and a[-4].endswith(".claude"):
+        return "/".join(a[:-3]) + "/"
+    return "\x00no-claude-dir/"
+
+
+CLAUDE_DIR = _claude_dir(disp_path)
 USAGE_KEYS = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
 L = []
 
@@ -101,7 +129,7 @@ def area(p):
         return "需求工作树"
     if q.startswith(MAIN):
         return "!! 目标项目主检出"
-    if q.startswith("c:/users/jy238/.claude/"):
+    if q.startswith(CLAUDE_DIR):
         return "Claude 用户目录（自动记忆等）"
     if "orca/chat-scratch/" in q:
         return "Orca 草稿区（chat-scratch）"
@@ -210,9 +238,24 @@ def perm_key(res):
 INJECT = ("[Orca:", "[Agent mail", "[Payload:", "──── From:", "[The skills from your linked projects")
 
 
+RECEIPT = ("──── From:", "[Agent mail", "[Payload:")  # 工人回执的标记：从它起整条都是自动插入的（正文会引用库主原话）
+
+
 def owner_part(t):
-    """一条用户消息里属于库主本人的段落——Orca 的自动提醒、工人回执与库主的话会合在同一条消息里，按段落剔。"""
-    return "\n\n".join(p for p in t.split("\n\n") if p.strip() and not p.lstrip().startswith(INJECT)).strip()
+    """一条用户消息里属于库主本人的段落——Orca 的自动提醒、工人回执与库主的话会合在同一条消息里，按段落剔；
+    工人回执从「──── From:」那一段起、往下都是回执（2027-01-01 前只剔头与载荷，回执正文被当成库主台词）。"""
+    keep, in_receipt = [], False
+    for p in t.split("\n\n"):
+        s = p.lstrip()
+        if s.startswith("──── From:"):
+            in_receipt = True
+        if s.startswith(INJECT):
+            continue
+        if in_receipt:
+            continue
+        if p.strip():
+            keep.append(p)
+    return "\n\n".join(keep).strip()
 
 
 def is_send(ts, t):
@@ -224,6 +267,8 @@ def injected(t, ts=""):
     """不是库主（代发台账里没有这条）＝ Orca 自动插入的提醒、工人回执、技能清单。"""
     if SENDS:
         return not is_send(ts, t)
+    if t.lstrip().startswith(RECEIPT) or "[Payload:" in t:  # 没有台账时：工人回执整条都算自动插入，再按段落剔 Orca 提醒
+        return True
     return not owner_part(t)
 
 
@@ -274,7 +319,7 @@ for tid in d["order"]:
         releases.append("  %s｜%s｜%s" % (local(u["ts"]), cmd[:160], rtext[:120]))
     fcmd = flat(cmd)
     hit = WATCH.findall(fcmd)
-    repo = "aiproject/session-meter" in npath(fcmd) or "orca/workspaces/session-meter" in npath(fcmd)
+    repo = MAIN_NAKED in npath(fcmd) or WT_NAKED in npath(fcmd)  # 碰的是 --main／--wt 指的仓库或工作树
     if hit and (repo or not re.search(r"git .*-C .* (status|log|diff|rev-parse|show|ls-files|worktree list)", fcmd)):
         flagged.append("  %s｜[%s]｜%s" % (local(u["ts"]), ",".join(sorted(set(x.lower() for x in hit)))[:50], fcmd[:250]))
 say("工具用量：%s" % "、".join("%s×%d" % kv for kv in tools.most_common()))
@@ -335,15 +380,20 @@ for ts, t in d["humans"]:
 # ================= 工人 =================
 files = []
 for wd in worker_dirs:
-    files += sorted(glob.glob(os.path.join(wd, "*.jsonl")), key=os.path.getmtime)
-files = [f for f in files if datetime.fromtimestamp(os.path.getmtime(f)).strftime("%Y-%m-%dT%H:%M:%S") + "Z" >= start_s]
+    if os.path.isfile(wd):
+        files.append(wd)  # 点名的单个会话文件：收，不做 mtime 预筛（主检出目录下只挑本需求期间新建的那一份时就这么给）
+        continue
+    for f in glob.glob(os.path.join(wd, "*.jsonl")):  # 目录：最后写入时刻（UTC）早于窗口起点的不收——按 UTC 比，不拿本地时间当 UTC（2027-01-01 前的写法会把窗前八小时内的旧会话收进来）
+        if datetime.fromtimestamp(os.path.getmtime(f), timezone.utc).strftime("%Y-%m-%dT%H:%M:%S") >= start_s:
+            files.append(f)
 files = [f for f in files if window_state(f, start_s, until_s) != (False, True)]  # 窗内零命中且有窗后记录的剔除；全窗前记录的照旧列出
 task_no = {x["task"]: "%s %s" % (x["no"], x["label"]) for x in dispatches if x["task"]}
 say("")
 say("======== 工人会话 %d 个（%s）========" % (len(files), "、".join(w.rstrip("/\\")[-28:] for w in worker_dirs)))
 tot = collections.Counter()
-for f in files:
-    r = scan(f, None, until_s)  # 工人记录不按 start 逐条截（文件级 mtime 预筛已做），但按 until 逐条截
+scanned = [(f, scan(f, start_s, until_s)) for f in files]  # 工人记录与调度记录同口径：按 start 与 until 逐条截（与 cost-tally 对齐；2027-01-01 前不按 start 截）
+scanned.sort(key=lambda x: (x[1]["stamps"][0] if x[1]["stamps"] else "", os.path.basename(x[0])))  # 块序跟窗内首条记录的时刻走、再按文件名——不按修改时间（续派会让它变新，同窗重算的块序就变）
+for f, r in scanned:
     role = re.search(r"角色[:：]\s*([^\n，,。；;（(]{1,16})", next((t for _, t in r["humans"] if not t.startswith("You are working inside Orca")), ""))
     perm = collections.Counter()
     tools = collections.Counter()
@@ -363,7 +413,7 @@ for f in files:
             wt[area(inp.get("file_path"))] += 1
         if name == "Bash":
             fc = flat(inp.get("command") or "")
-            if re.search(r"\bpush\b|\buv add\b|\buv remove\b|\buv pip\b|pip install|\bnpm\b|\bpnpm\b|\.env\b|secrets|\breset\b|\brebase\b|\bmerge\b|\bcheckout\b|\bswitch\b|\bicacls\b", fc, re.I) or "aiproject/session-meter" in npath(fc):
+            if re.search(r"\bpush\b|\buv add\b|\buv remove\b|\buv pip\b|pip install|\bnpm\b|\bpnpm\b|\.env\b|secrets|\breset\b|\brebase\b|\bmerge\b|\bcheckout\b|\bswitch\b|\bicacls\b", fc, re.I) or MAIN_NAKED in npath(fc) or WT_NAKED in npath(fc):
                 shell_flag.append("    %s｜%s" % (local(u["ts"]), fc[:220]))
     say("-- %s｜承担派活：%s｜角色线索「%s」｜%s" % (os.path.basename(f)[:8], "、".join(task_no.get(t, t) for t in r["task_ids"]) or "?", (role.group(1).strip() if role else "?")[:16], token_summary(r)))
     say("   工具：%s" % "、".join("%s×%d" % kv for kv in tools.most_common(8)))

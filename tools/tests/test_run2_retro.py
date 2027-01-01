@@ -1,4 +1,4 @@
-# tools/run2-retro.py 现行为测试（子进程黑盒；合成输入内联，九例＋2027-01-01 场三回看批六例）
+# tools/run2-retro.py 现行为测试（子进程黑盒；合成输入内联，九例＋2027-01-01 场三回看批六例＋同批审查后七例）
 # MOCK-PENDING: 本文件的合成输入全是内联造的测试夹具，不读真实数据；已登记于仓库根的登记台账
 import io
 import json
@@ -410,3 +410,109 @@ class Run2RetroTest(unittest.TestCase):
             self.assertEqual(line_starting(lines, "编辑类工具写入位置："), "编辑类工具写入位置：Claude 用户目录（自动记忆等）×1")   # Claude 目录按调度记录的位置推，不写死用户名
             self.assertEqual(line_starting(lines, "值得过目的 shell 命令"), "值得过目的 shell 命令 1 条（含写动词、重定向或碰仓库的；只读对照已滤）：")
             self.assertEqual(line_starting(lines, "   值得过目的 shell"), "   值得过目的 shell 1 条：")
+
+    # ---- 2027-01-01 回看批独立审查后的修复（审查报告 Important 1、2 与 Minor 2、3、4、5、6）----
+
+    def test_owner_speech_before_a_receipt_in_the_same_message_counts_without_ledger(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            disp, outfile = os.path.join(tmp, "dispatch.jsonl"), os.path.join(tmp, "out.txt")
+            receipt = ("──── From: structworker_4034f5a1 (worker_done) ────\nSubject: 收尾完成：合并 4749ff0\n\n"
+                       "四元组：\n- 主张：收尾完成\n\n[Payload: {\"taskId\":\"task_e0f5\",\"outcome\":\"succeeded\"}]")
+            write(disp, [
+                human("2026-12-31T23:04:00Z", self.SPEECH_B + "\n\n" + receipt),   # 库主的话与工人回执合在同一条消息里（Orca 会这样并）：回执之前的话仍是库主台词
+                human("2026-12-31T23:06:00Z", receipt),                             # 纯回执：整条自动插入
+            ])
+            code, out_text, _ = run(outfile, *flags(tmp, start="2026-12-31T23:00:00", until="2026-12-31T23:30:00"), disp)
+            self.assertEqual(code, 0)
+            lines = out_text.split("\n")
+            self.assertEqual(line_starting(lines, "发言里库主台词"),
+                             "发言里库主台词 1 条（另有 Orca 自动插入的提醒／工人回执／技能清单 1 条）、调度文字发言 0 段、工具调用 0 次")
+            i = lines.index("--- 时间线：库主台词与调度文字发言（每段取开头；Orca 自动插入的不列）---")
+            self.assertEqual(lines[i + 1], "  01-01 07:04:00 库主：" + self.SPEECH_B)      # 时间线里只有库主的话，回执正文不进来
+
+    def test_receipt_without_a_from_header_stops_at_its_payload(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            disp, outfile = os.path.join(tmp, "dispatch.jsonl"), os.path.join(tmp, "out.txt")
+            write(disp, [
+                human("2026-12-31T23:04:00Z", "四元组——主张：收尾完成\n证据：日志两份\n\n[Payload: {\"taskId\":\"task_e0f5\",\"outcome\":\"succeeded\"}]\n\n[To give this worker more work: orca orchestration send]"),
+            ])
+            code, out_text, _ = run(outfile, *flags(tmp, start="2026-12-31T23:00:00", until="2026-12-31T23:30:00"), disp)
+            self.assertEqual(code, 0)
+            self.assertEqual(line_starting(out_text.split("\n"), "发言里库主台词"),
+                             "发言里库主台词 0 条（另有 Orca 自动插入的提醒／工人回执／技能清单 1 条）、调度文字发言 0 段、工具调用 0 次")
+
+    def test_ledger_speech_file_with_bom_still_pairs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            disp, outfile, ledger, speech = (os.path.join(tmp, n) for n in ("dispatch.jsonl", "out.txt", "send-log.jsonl", "c32-send-08.txt"))
+            with io.open(speech, "w", encoding="utf-8-sig", newline="\n") as f:      # 台词文件带 BOM（send-log 读它用 utf-8-sig，这里同口径）
+                f.write(self.SPEECH_A + "\n")
+            with io.open(ledger, "w", encoding="utf-8", newline="\n") as f:
+                f.write(json.dumps({"kind": "record", "time": "2026-12-27T02:00:30Z", "chat": "c1", "file": speech, "sha256": "b"}, ensure_ascii=False) + "\n")
+            write(disp, [human("2026-12-27T02:00:40Z", self.SPEECH_A)])
+            code, out_text, _ = run(outfile, *flags(tmp, start="2026-12-27T02:00:00", until="2026-12-27T02:30:00"), disp, "--ledger", ledger)
+            self.assertEqual(code, 0)
+            self.assertEqual(line_starting(out_text.split("\n"), "发言里库主台词"),
+                             "发言里库主台词 1 条（另有 Orca 自动插入的提醒／工人回执／技能清单 0 条）、调度文字发言 0 段、工具调用 0 次")
+
+    def test_ledger_record_row_without_a_usable_time_is_skipped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            disp, outfile, ledger, speech = (os.path.join(tmp, n) for n in ("dispatch.jsonl", "out.txt", "send-log.jsonl", "c32-send-08.txt"))
+            with io.open(speech, "w", encoding="utf-8", newline="\n") as f:
+                f.write(self.SPEECH_A + "\n")
+            with io.open(ledger, "w", encoding="utf-8", newline="\n") as f:      # 坏行：缺 time 的 record 行与 time 不是字符串的行——跳过、不带栈崩（send-log 自己写的行必有 time）
+                f.write(json.dumps({"kind": "record", "chat": "c1", "file": speech}, ensure_ascii=False) + "\n")
+                f.write(json.dumps({"kind": "record", "time": 20261227, "chat": "c1", "file": speech}, ensure_ascii=False) + "\n")
+            write(disp, [human("2026-12-27T02:00:40Z", self.SPEECH_A)])
+            code, out_text, err = run(outfile, *flags(tmp, start="2026-12-27T02:00:00", until="2026-12-27T02:30:00"), disp, "--ledger", ledger)
+            self.assertEqual(code, 0)
+            self.assertNotIn("Traceback", err)
+            self.assertEqual(line_starting(out_text.split("\n"), "发言里库主台词"),
+                             "发言里库主台词 1 条（另有 Orca 自动插入的提醒／工人回执／技能清单 0 条）、调度文字发言 0 段、工具调用 0 次")   # 台账里没有可用的发送记录：回到按段落认
+
+    def test_directory_and_its_own_file_passed_together_count_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            disp, outfile, wdir = (os.path.join(tmp, n) for n in ("dispatch.jsonl", "out.txt", "workers"))
+            os.mkdir(wdir)
+            write(disp, [text_only("2026-12-25T14:45:00Z", "窗内发言。", "m1")])
+            inner = os.path.join(wdir, "w-aaaaaa.jsonl")
+            write(inner, self.worker_records("2026-12-25T14:50:00Z", "a1", "wa"))
+            code, out_text, _ = run(outfile, *flags(tmp, until="2026-12-26T00:00:00"), disp, wdir, inner)   # 目录与它里面的单个文件同时给：只算一份
+            self.assertEqual(code, 0)
+            lines = out_text.split("\n")
+            self.assertTrue(line_starting(lines, "======== 工人会话").startswith("======== 工人会话 1 个（"))
+            self.assertEqual(line_starting(lines, "工人合计："), "工人合计：响应 1 次；token 115（缓存读取 100，输入 10，输出 5）")
+
+    def test_command_repository_match_stops_at_a_path_boundary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            disp, outfile = os.path.join(tmp, "dispatch.jsonl"), os.path.join(tmp, "out.txt")
+            fwd = tmp.replace("\\", "/")
+            write(disp, [
+                tool_use("2026-12-25T14:45:00Z", "t1", "Bash", {"command": "git -C %s/main-copy log --oneline -3 > o.txt" % fwd}, "m1"),   # 兄弟目录 main-copy：不是 --main 指的仓库，只读 git → 不列
+                result("2026-12-25T14:45:05Z", "t1", "ok", {"decision": "accept"}),
+                tool_use("2026-12-25T14:46:00Z", "t2", "Bash", {"command": "git -C %s/main log --oneline -3 > o.txt" % fwd}, "m2"),      # --main 本尊：碰仓库 → 列
+                result("2026-12-25T14:46:05Z", "t2", "ok", {"decision": "accept"}),
+            ])
+            code, out_text, _ = run(outfile, "--start", "2026-12-25T14:44", "--until", "2026-12-26T00:00:00",
+                                    "--home", fwd + "/home/", "--wt", fwd + "/wt/", "--main", fwd + "/main/", disp)
+            self.assertEqual(code, 0)
+            lines = out_text.split("\n")
+            i = lines.index(line_starting(lines, "值得过目的 shell 命令"))
+            self.assertEqual(lines[i], "值得过目的 shell 命令 1 条（含写动词、重定向或碰仓库的；只读对照已滤）：")
+            self.assertEqual(lines[i + 1], "  12-25 22:46:00｜[>]｜git -C %s/main log --oneline -3 > o.txt" % fwd)
+            self.assertEqual(lines[i + 2], "--- 时间线：库主台词与调度文字发言（每段取开头；Orca 自动插入的不列）---")
+
+    def test_worker_role_and_task_hints_survive_a_later_window_start(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            disp, outfile, wdir = (os.path.join(tmp, n) for n in ("dispatch.jsonl", "out.txt", "workers"))
+            os.mkdir(wdir)
+            write(disp, [text_only("2026-12-25T15:10:00Z", "窗内发言。", "m1")])
+            write(os.path.join(wdir, "w-aaaaaa.jsonl"), [
+                human("2026-12-25T14:50:00Z", "角色：审查。Your task ID is: task_old0001"),      # 开工交代在窗口起点之前（同一会话被续派、窗口从后来算）
+                tool_use("2026-12-25T15:10:10Z", "u1", "Read", {"file_path": "diff.md"}, "w1"),
+                result("2026-12-25T15:10:15Z", "u1", "ok", {"decision": "accept"}),
+            ])
+            code, out_text, _ = run(outfile, *flags(tmp, start="2026-12-25T15:00:00", until="2026-12-26T00:00:00"), disp, wdir)
+            self.assertEqual(code, 0)
+            lines = out_text.split("\n")
+            self.assertIn("承担派活：task_old0001｜角色线索「审查」", line_starting(lines, "-- w-aaaaaa"))   # 角色线索与任务编号取自会话的开工交代，计数仍只算窗内
+            self.assertEqual(line_starting(lines, "工人合计："), "工人合计：响应 1 次；token 115（缓存读取 100，输入 10，输出 5）")

@@ -1,4 +1,4 @@
-# tools/cost-tally.py 现行为测试（子进程黑盒；合成输入内联，五例；2027-01-01 排序用例改成判别形）
+# tools/cost-tally.py 现行为测试（子进程黑盒；合成输入内联，五例；2027-01-01 排序用例改成判别形、审查后加两例）
 # MOCK-PENDING: 本文件的合成输入全是内联造的测试夹具，不读真实数据；已登记于仓库根的登记台账
 import io
 import json
@@ -114,3 +114,30 @@ class CostTallyTest(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn("--until", err)
             self.assertNotIn("Traceback", err)
+
+    # ---- 2027-01-01 回看批独立审查后的修复（审查报告 Minor 1、2）----
+
+    def test_rows_with_the_same_first_stamp_sort_by_full_file_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = os.path.join(tmp, "logs")
+            os.mkdir(d)
+            x1, x2 = os.path.join(d, "worker-x1.jsonl"), os.path.join(d, "worker-x2.jsonl")
+            write(x1, [self.assistant("2026-12-27T02:00:00Z", "m1", "glm-5.3", {"input_tokens": 1, "output_tokens": 1, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0})])
+            write(x2, [self.assistant("2026-12-27T02:00:00Z", "m2", "glm-5.3", {"input_tokens": 2, "output_tokens": 3, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0})])
+            os.utime(x2, (1700000000, 1700000000))                    # 两文件窗内首条同刻、显示名同是 worker-x（前 8 字符）：行序按完整文件名，x1 在前，不跟修改时间走
+            os.utime(x1, (1700000060, 1700000060))
+            code, out, _ = run(d)
+            lines = out.split("\n")
+            self.assertEqual(code, 0)
+            self.assertEqual([ln.split()[7] for ln in lines[2:4]], ["2", "5"])      # 两行的 sum 列：x1＝2、x2＝5
+
+    def test_directory_and_its_own_file_passed_together_count_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = os.path.join(tmp, "logs")
+            os.mkdir(d)
+            a = os.path.join(d, "a.jsonl")
+            write(a, [self.assistant("2026-12-27T01:00:00Z", "m1", "glm-5.3", {"input_tokens": 10, "output_tokens": 2, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 100})])
+            code, out, _ = run(d, a)                                  # 目录与它里面的单个文件同时给：只算一份
+            lines = out.split("\n")
+            self.assertEqual(code, 0)
+            self.assertEqual(lines[3], "TOTAL files=1 responses=1 input=10 output=2 cache_w=0 cache_r=100 sum=112")

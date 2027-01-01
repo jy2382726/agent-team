@@ -2,7 +2,8 @@
 # 口径：同一 message.id 的多行只算一次模型响应（取该 id 最后一行的 usage）；usage 里所有数值键分别求和
 # 输出首行「# window start=<值或none> until=<值>」——不带 --start 时 start=none；--until 不传＝脚本启动时的 UTC 时刻。
 # 用法：python -X utf8 -I cost-tally.py [--start <起始UTC（ISO）；不传＝不限起始>] [--until <结束UTC（ISO）>] <会话记录.jsonl | 项目目录> [...]
-#   传目录时汇总目录下全部 .jsonl，并逐份列一行；给了时间窗就只计窗内记录（窗界含两端）
+#   传目录时汇总目录下全部 .jsonl，并逐份列一行；给了时间窗就只计窗内记录（窗界含两端）；同一份文件给两遍只算一份
+#   行序（2027-01-01 起）＝窗内首条记录的时刻、再按完整文件名——不按文件修改时间（续派会让它变新，同窗重算的行序会跟着变）
 import argparse
 import glob
 import io
@@ -47,11 +48,13 @@ def tally(path, start_s="", until_s=""):
             tot[k] += seen[mid][k]
     return {
         "file": os.path.basename(path)[:8],
+        "name": os.path.basename(path),
         "model": model,
         "responses": len(order),
         **tot,
         "sum": sum(tot.values()),
         "first": (first_ts or "")[11:19],
+        "first_full": first_ts or "",
         "last": (last_ts or "")[11:19],
     }
 
@@ -94,17 +97,25 @@ until_s = args.until or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
 targets = []
 for a in args.targets:
     if os.path.isdir(a):
-        targets += sorted(glob.glob(os.path.join(a, "*.jsonl")), key=os.path.getmtime)
+        targets += sorted(glob.glob(os.path.join(a, "*.jsonl")))
     else:
         targets.append(a)
+uniq, seen = [], set()
+for t in targets:  # 目录与它里面的单个文件同时给时只算一份
+    key = os.path.normcase(os.path.abspath(t))
+    if key not in seen:
+        seen.add(key)
+        uniq.append(t)
+targets = uniq
 targets = [t for t in targets if window_state(t, start_s, until_s) != (False, True)]  # 窗内零命中且有窗后记录的剔除；全窗前记录的照旧列出
 grand = {"responses": 0, "sum": 0}
 for k in usage_keys:
     grand[k] = 0
 print("# window start=%s until=%s" % (start_s or "none", until_s))
 print("%-9s %-16s %5s %11s %11s %11s %11s %12s  %s" % ("file", "model", "resp", "input", "output", "cache_w", "cache_r", "sum", "UTC span"))
-for t in targets:
-    r = tally(t, start_s, until_s)
+rows = [tally(t, start_s, until_s) for t in targets]
+rows.sort(key=lambda r: (r["first_full"], r["name"]))  # 行序跟窗内首条记录的时刻走、再按完整文件名——不按修改时间
+for r in rows:
     print("%-9s %-16s %5d %11d %11d %11d %11d %12d  %s→%s" % (r["file"], r["model"], r["responses"], r["input_tokens"], r["output_tokens"], r["cache_creation_input_tokens"], r["cache_read_input_tokens"], r["sum"], r["first"], r["last"]))
     grand["responses"] += r["responses"]
     grand["sum"] += r["sum"]
